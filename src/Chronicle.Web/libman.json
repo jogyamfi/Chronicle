@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "defaultProvider": "jsdelivr",
+  "libraries": [
+    {
+      "library": "bootstrap@5.3.3",
+      "destination": "wwwroot/lib/bootstrap/",
+      "files": [
+        "dist/css/bootstrap.min.css",
+        "dist/css/bootstrap.min.css.map",
+        "dist/js/bootstrap.bundle.min.js",
+        "dist/js/bootstrap.bundle.min.js.map"
+      ]
+    },
+    {
+      "library": "htmx.org@2.0.4",
+      "destination": "wwwroot/lib/htmx/",
+      "files": [ "dist/htmx.min.js" ]
+    },
+    {
+      "library": "easymde@2.18.0",
+      "destination": "wwwroot/lib/easymde/",
+      "files": [ "dist/easymde.min.js", "dist/easymde.min.css" ]
+    },
+    {
+      "library": "sortablejs@1.15.6",
+      "destination": "wwwroot/lib/sortablejs/",
+      "files": [ "Sortable.min.js" ]
+    },
+    {
+      "library": "chart.js@4.4.7",
+      "destination": "wwwroot/lib/chartjs/",
+      "files": [ "dist/chart.umd.js" ]
+    }
+  ]
+}

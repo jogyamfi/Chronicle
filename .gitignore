@@ -1,0 +1,18 @@
+# Build output
+bin/
+obj/
+
+# Local database and backups
+*.db
+*.db-shm
+*.db-wal
+backups/
+
+# User-uploaded content
+src/Chronicle.Web/wwwroot/uploads/*
+!src/Chronicle.Web/wwwroot/uploads/.gitkeep
+
+# IDE / OS
+.vs/
+*.user
+.DS_Store
