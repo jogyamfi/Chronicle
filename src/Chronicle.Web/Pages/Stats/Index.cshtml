@@ -1,0 +1,134 @@
+@page
+@model Chronicle.Web.Pages.Stats.IndexModel
+@{
+    ViewData["Title"] = "Writing statistics";
+    var target = Model.Stats.WordCountTarget;
+    var pct = target is int t && t > 0 ? Math.Min(100, (int)Math.Round(Model.Stats.TotalWords * 100.0 / t)) : 0;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Statistics</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Writing statistics</h1>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to see writing statistics.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3 mb-4">
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <div class="stat-value">@Model.Stats.TotalWords.ToString("N0")</div>
+                    <div class="text-muted small text-uppercase">Total words</div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <div class="stat-value">@Model.Stats.DailyStreak</div>
+                    <div class="text-muted small text-uppercase">Day streak</div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <div class="stat-value">@Model.Stats.TodayWords.ToString("N0")</div>
+                    <div class="text-muted small text-uppercase">Words today</div>
+                </div>
+            </div>
+        </div>
+        <div class="col">
+            <div class="card h-100 text-center">
+                <div class="card-body">
+                    <div class="stat-value">@Model.RecentAverage.ToString("N0")</div>
+                    <div class="text-muted small text-uppercase">Daily avg (30d)</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (target is int goal && goal > 0)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-baseline mb-1">
+                    <h2 class="h6 mb-0">Manuscript target</h2>
+                    <span class="text-muted small">@Model.Stats.TotalWords.ToString("N0") / @goal.ToString("N0") words</span>
+                </div>
+                <div class="progress" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100" style="height: 1.25rem;">
+                    <div class="progress-bar" style="width: @pct%">@pct%</div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Words per day (last 30 days)</span>
+            <span class="text-muted small">Best day: @Model.BestDay.ToString("N0")</span>
+        </div>
+        <div class="card-body">
+            @if (Model.RecentTotal == 0)
+            {
+                <p class="text-muted mb-0">No writing activity recorded yet. Start editing scenes to build your history.</p>
+            }
+            else
+            {
+                <canvas id="wordsPerDayChart" height="110"
+                        data-labels="@Json.Serialize(Model.ChartLabels)"
+                        data-values="@Json.Serialize(Model.ChartValues)"></canvas>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Chapter progress</div>
+        <div class="card-body">
+            @if (Model.Stats.Chapters.Count == 0)
+            {
+                <p class="text-muted mb-0">No chapters yet.</p>
+            }
+            else
+            {
+                foreach (var chapter in Model.Stats.Chapters)
+                {
+                    var chPct = chapter.Target is int ct && ct > 0
+                        ? Math.Min(100, (int)Math.Round(chapter.Words * 100.0 / ct))
+                        : 0;
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-baseline mb-1">
+                            <span class="fw-semibold">@chapter.Title</span>
+                            <span class="text-muted small">
+                                @chapter.Words.ToString("N0")@(chapter.Target is int tt ? $" / {tt:N0}" : "") words
+                            </span>
+                        </div>
+                        @if (chapter.Target is int)
+                        {
+                            <div class="progress" role="progressbar" aria-valuenow="@chPct" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar bg-success" style="width: @chPct%"></div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-muted small">No target set.</div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/dist/chart.umd.js"></script>
+    <script src="~/js/stats-chart.js" asp-append-version="true"></script>
+}

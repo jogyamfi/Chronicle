@@ -1,0 +1,101 @@
+@page
+@model Chronicle.Web.Pages.Timeline.EditModel
+@{
+    ViewData["Title"] = Model.Input.Title;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="Index">Timeline</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Input.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Edit timeline event</h1>
+    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteEventModal">Delete</button>
+</div>
+
+<div class="row">
+    <div class="col-lg-7">
+        <form method="post" asp-route-id="@Model.EventId">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="mb-3">
+                <label asp-for="Input.Title" class="form-label">Title</label>
+                <input asp-for="Input.Title" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Input.Title" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.Description" class="form-label">Description</label>
+                <textarea asp-for="Input.Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Input.Description" class="text-danger"></span>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-sm-8">
+                    <label asp-for="Input.ChronologicalDate" class="form-label">In-story date</label>
+                    <input asp-for="Input.ChronologicalDate" class="form-control" placeholder="e.g. Year 1042, Spring" />
+                    <div class="form-text">Free text — sorts alphabetically within equal manual order.</div>
+                    <span asp-validation-for="Input.ChronologicalDate" class="text-danger"></span>
+                </div>
+                <div class="col-sm-4">
+                    <label asp-for="Input.SortOrder" class="form-label">Order</label>
+                    <input asp-for="Input.SortOrder" type="number" class="form-control" />
+                    <span asp-validation-for="Input.SortOrder" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.LinkedSceneId" class="form-label">Linked scene</label>
+                <select asp-for="Input.LinkedSceneId" asp-items="@(new SelectList(Model.Scenes, "Value", "Text"))" class="form-select">
+                    <option value="">— none —</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.LinkedCharacterId" class="form-label">Linked character</label>
+                <select asp-for="Input.LinkedCharacterId" asp-items="@(new SelectList(Model.Characters, "Value", "Text"))" class="form-select">
+                    <option value="">— none —</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Input.LinkedLocationId" class="form-label">Linked location</label>
+                <select asp-for="Input.LinkedLocationId" asp-items="@(new SelectList(Model.Locations, "Value", "Text"))" class="form-select">
+                    <option value="">— none —</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" asp-page="Index">Back</a>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteEventModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.EventId">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Delete timeline event</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete <strong>@Model.Input.Title</strong>? This cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

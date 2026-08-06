@@ -1,0 +1,83 @@
+@page
+@model Chronicle.Web.Pages.Timeline.IndexModel
+@{
+    ViewData["Title"] = "Timeline";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Timeline</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Timeline</h1>
+    @if (Model.BookId is not null)
+    {
+        <a class="btn btn-primary" asp-page="Create"><span class="app-icon">&#43;</span> New event</a>
+    }
+</div>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to build a timeline.</div>
+}
+else if (Model.Events.Count == 0)
+{
+    <p class="text-muted">No timeline events yet. Add the first key moment in your story's chronology.</p>
+}
+else
+{
+    <ol class="story-timeline">
+        @foreach (var e in Model.Events)
+        {
+            <li class="story-timeline-item">
+                <div class="story-timeline-marker" aria-hidden="true"></div>
+                <div class="story-timeline-content">
+                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                        <h2 class="h6 mb-0">
+                            <a class="text-decoration-none" asp-page="Edit" asp-route-id="@e.Id">@e.Title</a>
+                        </h2>
+                        @if (!string.IsNullOrWhiteSpace(e.ChronologicalDate))
+                        {
+                            <span class="badge text-bg-secondary">@e.ChronologicalDate</span>
+                        }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(e.Description))
+                    {
+                        <p class="small mb-2 mt-1">@e.Description</p>
+                    }
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (e.SceneId is int sceneId)
+                        {
+                            <a class="badge text-bg-light text-decoration-none" asp-page="/Scenes/Edit" asp-route-id="@sceneId">
+                                <span class="app-icon">&#128196;</span> @e.SceneTitle
+                            </a>
+                        }
+                        @if (e.CharacterId is int characterId)
+                        {
+                            <a class="badge text-bg-light text-decoration-none" asp-page="/Characters/Edit" asp-route-id="@characterId">
+                                <span class="app-icon">&#128100;</span> @e.CharacterName
+                            </a>
+                        }
+                        @if (e.LocationId is int locationId)
+                        {
+                            <a class="badge text-bg-light text-decoration-none" asp-page="/Locations/Edit" asp-route-id="@locationId">
+                                <span class="app-icon">&#128205;</span> @e.LocationName
+                            </a>
+                        }
+                    </div>
+                </div>
+            </li>
+        }
+    </ol>
+}
