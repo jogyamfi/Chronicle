@@ -1,4 +1,5 @@
 using Chronicle.Web.Data;
+using Chronicle.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chronicle.Web.Configuration;
@@ -20,6 +21,19 @@ public static class DatabaseServiceCollectionExtensions
 
         services.AddDbContext<AppDbContext>(db =>
             ConfigureProvider(db, options.Provider, connectionString));
+
+        switch (options.Provider)
+        {
+            case DatabaseProvider.Postgres:
+                services.AddScoped<ISceneSearchProvider, PostgresSceneSearchProvider>();
+                break;
+            case DatabaseProvider.SqlServer:
+                services.AddScoped<ISceneSearchProvider, SqlServerSceneSearchProvider>();
+                break;
+            default:
+                services.AddScoped<ISceneSearchProvider, SqliteSceneSearchProvider>();
+                break;
+        }
 
         return services;
     }
