@@ -1,3 +1,4 @@
+using Chronicle.Web.Configuration;
 using Chronicle.Web.Data;
 using Chronicle.Web.Services;
 using Microsoft.EntityFrameworkCore;
@@ -10,8 +11,10 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 builder.Services.AddRazorPages();
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Chronicle")));
+builder.Services.Configure<DatabaseOptions>(
+    builder.Configuration.GetSection(DatabaseOptions.SectionName));
+
+builder.Services.AddChronicleDatabase(builder.Configuration);
 
 builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
 builder.Services.AddScoped<ICoverImageService, CoverImageService>();
