@@ -1,0 +1,120 @@
+@page
+@model Chronicle.Web.Pages.Snapshots.IndexModel
+@{
+    ViewData["Title"] = $"History — {Model.SceneTitle}";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="/Chapters/Overview" asp-route-id="@Model.ChapterId">@Model.ChapterTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="/Scenes/Edit" asp-route-id="@Model.SceneId">@Model.SceneTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">History</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">Revision history</h1>
+        <p class="text-muted mb-0">Current content: <strong>@Model.CurrentWordCount.ToString("N0")</strong> words</p>
+    </div>
+    <a class="btn btn-primary" asp-page="/Scenes/Edit" asp-route-id="@Model.SceneId">Back to scene</a>
+</div>
+
+@if (Model.Snapshots.Count == 0)
+{
+    <div class="alert alert-info">No snapshots yet. Open the scene and choose <strong>Save snapshot</strong> to capture a version.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Saved</th>
+                    <th scope="col">Label</th>
+                    <th scope="col" class="text-end">Words</th>
+                    <th scope="col" class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var snapshot in Model.Snapshots)
+                {
+                    <tr>
+                        <td>@snapshot.SavedAt.ToString("g")</td>
+                        <td>
+                            @if (string.IsNullOrWhiteSpace(snapshot.Label))
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                            else
+                            {
+                                <span>@snapshot.Label</span>
+                            }
+                        </td>
+                        <td class="text-end">@snapshot.WordCount.ToString("N0")</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a class="btn btn-outline-secondary" asp-page="Detail" asp-route-id="@snapshot.Id">View</a>
+                                <a class="btn btn-outline-secondary" asp-page="Detail" asp-route-id="@snapshot.Id" asp-route-tab="diff">Diff</a>
+                                <button type="button" class="btn btn-outline-primary"
+                                        data-bs-toggle="modal" data-bs-target="#restoreModal-@snapshot.Id">Restore</button>
+                                <button type="button" class="btn btn-outline-danger"
+                                        data-bs-toggle="modal" data-bs-target="#deleteModal-@snapshot.Id">Delete</button>
+                            </div>
+
+                            <div class="modal fade" id="restoreModal-@snapshot.Id" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form method="post" asp-page-handler="Restore" asp-route-id="@snapshot.Id">
+                                            <div class="modal-header">
+                                                <h1 class="modal-title fs-5">Restore snapshot</h1>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body text-start">
+                                                <p>Replace the scene's current content with this snapshot from <strong>@snapshot.SavedAt.ToString("g")</strong>?</p>
+                                                <p class="mb-0 text-muted">The current content will be saved as a “Before restore” snapshot so you can undo this.</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary">Restore</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="modal fade" id="deleteModal-@snapshot.Id" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@snapshot.Id">
+                                            <div class="modal-header">
+                                                <h1 class="modal-title fs-5">Delete snapshot</h1>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body text-start">
+                                                <p class="mb-0">Permanently delete this snapshot from <strong>@snapshot.SavedAt.ToString("g")</strong>?</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-danger">Delete</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
