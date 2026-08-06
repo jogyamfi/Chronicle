@@ -26,12 +26,15 @@ public static class DatabaseServiceCollectionExtensions
         {
             case DatabaseProvider.Postgres:
                 services.AddScoped<ISceneSearchProvider, PostgresSceneSearchProvider>();
+                services.AddSingleton<IDatabaseBackupStrategy, NoOpBackupStrategy>();
                 break;
             case DatabaseProvider.SqlServer:
                 services.AddScoped<ISceneSearchProvider, SqlServerSceneSearchProvider>();
+                services.AddSingleton<IDatabaseBackupStrategy, NoOpBackupStrategy>();
                 break;
             default:
                 services.AddScoped<ISceneSearchProvider, SqliteSceneSearchProvider>();
+                services.AddSingleton<IDatabaseBackupStrategy, SqliteBackupStrategy>();
                 break;
         }
 

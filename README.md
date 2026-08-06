@@ -2,17 +2,17 @@
 
 Chronicle is a single-user, local-first web application for writing and organizing novels and long-form fiction. It provides a binder-style manuscript structure (Books → Parts → Chapters → Scenes), a distraction-friendly Markdown editor with auto-save, rich metadata (characters, locations, plot threads, tags, notes, timeline), full-text search, revision snapshots, writing statistics, and manuscript export to PDF, EPUB, DOCX, and Markdown.
 
-It runs entirely on your machine against a local SQLite database — no accounts, no cloud, no internet required at runtime.
+It runs entirely on your machine against a local database (SQLite by default, with optional PostgreSQL or SQL Server) — no accounts, no cloud, no internet required at runtime.
 
 > New to Chronicle? See the [User Guide](USER_GUIDE.md) for a walkthrough of the features and how to use the site.
 
 ## Tech stack
 
 - ASP.NET Core 8 Razor Pages (single-user, no authentication)
-- SQLite via EF Core 8 (code-first migrations)
+- EF Core 8 with a configurable database provider: SQLite (default), PostgreSQL, or SQL Server (per-provider migrations)
 - Markdig (Markdown rendering), EasyMDE (editor)
 - HTMX for partial updates and auto-save
-- SQLite FTS5 for full-text search
+- Full-text search: SQLite FTS5, PostgreSQL `tsvector`, or a portable LIKE fallback on SQL Server
 - QuestPDF (PDF), DocumentFormat.OpenXml (DOCX), hand-rolled EPUB, DiffPlex (snapshot diffs)
 - Bootstrap 5, Chart.js
 
@@ -30,12 +30,14 @@ It runs entirely on your machine against a local SQLite database — no accounts
 From the repository root:
 
 ```powershell
-# 1. Create / update the local database
-dotnet ef database update --project src/Chronicle.Web
+# 1. Create / update the local database (SQLite is the default provider)
+dotnet ef database update -p src/Chronicle.Migrations.Sqlite -s src/Chronicle.Migrations.Sqlite
 
 # 2. Run the app
 dotnet run --project src/Chronicle.Web
 ```
+
+To use PostgreSQL or SQL Server instead, see [Database providers](#database-providers) below.
 
 By default the app listens on:
 
@@ -48,23 +50,30 @@ Open the site in your browser, create a Book, and start writing.
 
 Settings live in [`src/Chronicle.Web/appsettings.json`](src/Chronicle.Web/appsettings.json) and can be overridden per-environment (e.g. `appsettings.Development.json`), by environment variables, or by command-line arguments.
 
-### Database path
+### Database provider
 
-The SQLite file location is controlled by the `Chronicle` connection string:
+Chronicle can run on **SQLite** (default), **PostgreSQL**, or **SQL Server**. Select the
+provider with `Database:Provider` and point the matching connection string at your database:
 
 ```json
 {
+  "Database": {
+    "Provider": "Sqlite"
+  },
   "ConnectionStrings": {
-    "Chronicle": "Data Source=chronicle.db"
+    "Chronicle_Sqlite": "Data Source=chronicle.db",
+    "Chronicle_Postgres": "Host=localhost;Port=5432;Database=chronicle;Username=postgres;Password=postgres",
+    "Chronicle_SqlServer": "Server=(localdb)\\MSSQLLocalDB;Database=Chronicle;Trusted_Connection=True;TrustServerCertificate=True"
   }
 }
 ```
 
-Change `Data Source` to any relative (to the app content root) or absolute path, for example:
+`Provider` accepts `Sqlite`, `Postgres`, or `SqlServer`. Only the connection string for the
+active provider is used. See [Database providers](#database-providers) for the per-provider
+`dotnet ef` commands and current support status.
 
-```json
-"Chronicle": "Data Source=C:\\Users\\me\\Documents\\Chronicle\\chronicle.db"
-```
+For SQLite, `Data Source` may be any path relative to the app content root or an absolute
+path, for example `Data Source=C:\Users\me\Documents\Chronicle\chronicle.db`.
 
 ### Port
 
@@ -78,7 +87,7 @@ Or edit the profiles in [`src/Chronicle.Web/Properties/launchSettings.json`](src
 
 ### Backups
 
-Chronicle automatically snapshots the SQLite database (using SQLite's online-backup API) to a timestamped file on **application start** and **graceful shutdown**. Configure this under the `Backup` section:
+When running on **SQLite**, Chronicle automatically snapshots the database (using SQLite's online-backup API) to a timestamped file on **application start** and **graceful shutdown**. On PostgreSQL and SQL Server this automatic backup is skipped (the app logs a reminder to use native tooling such as `pg_dump` or `BACKUP DATABASE`). Configure this under the `Backup` section:
 
 ```json
 {
@@ -94,25 +103,63 @@ Chronicle automatically snapshots the SQLite database (using SQLite's online-bac
 - `Directory` — backup folder, relative to the app content root or an absolute path.
 - `MaxBackups` — number of most-recent backups to keep; older files are pruned.
 
-Backup files are named `chronicle-YYYYMMDD-HHMMSS-<trigger>.db`. To restore, stop the app and copy the desired backup over your active database file (the path from the `Chronicle` connection string).
+Backup files are named `chronicle-YYYYMMDD-HHMMSS-<trigger>.db`. To restore, stop the app and copy the desired backup over your active SQLite database file (the path from the `Chronicle_Sqlite` connection string).
 
 > Tip: For extra safety, periodically copy the database file (and the `backups` folder) to external storage.
+
+## Database providers
+
+Chronicle keeps one migrations project per provider under `src/`:
+`Chronicle.Migrations.Sqlite`, `Chronicle.Migrations.Postgres`, and
+`Chronicle.Migrations.SqlServer`. Run `dotnet ef` against the project that matches your
+`Database:Provider` (each migrations project is also its own EF startup project):
+
+```powershell
+# SQLite (default)
+dotnet ef database update -p src/Chronicle.Migrations.Sqlite -s src/Chronicle.Migrations.Sqlite
+
+# PostgreSQL
+dotnet ef database update -p src/Chronicle.Migrations.Postgres -s src/Chronicle.Migrations.Postgres
+
+# SQL Server
+dotnet ef database update -p src/Chronicle.Migrations.SqlServer -s src/Chronicle.Migrations.SqlServer
+```
+
+Pass `--connection "<connection string>"` to target a specific database, and use
+`dotnet ef migrations add <Name> -p <project> -s <project>` to add a migration for a provider
+(a model change must be added to all three projects).
+
+| Provider   | Status | Full-text search | Auto-backup |
+|------------|--------|------------------|-------------|
+| SQLite     | Default, verified | FTS5 (ranked snippets) | Online-backup API |
+| PostgreSQL | Migrations generated (not runtime-verified here) | `tsvector` + GIN (`ts_headline`) | Use `pg_dump` |
+| SQL Server | See caveat below | Portable LIKE fallback | Use `BACKUP DATABASE` |
+
+> **SQL Server caveat:** the EF model uses cascade-delete relationships that form multiple
+> cascade paths to the same table, which SQL Server rejects (error 1785), so the SQL Server
+> `InitialCreate` does not yet apply cleanly. Making SQL Server fully functional requires
+> provider-specific delete-behavior changes (and matching cascade cleanup in the delete
+> handlers). Until then, SQLite and PostgreSQL are the supported providers.
 
 ## Project structure
 
 ```
 Chronicle.sln
-documentation/          Implementation plan and product prompt
+documentation/                       Implementation plan and product prompt
 src/Chronicle.Web/
-  Data/                 AppDbContext + EF Core migrations
-  Models/               Entity classes
-  Pages/                Razor Pages (Books, Binder, Scenes, Search, Export, ...)
-  Services/             Domain services (search, snapshots, stats, export, backups, ...)
-  TagHelpers/           Markdown tag helper
-  ViewComponents/       Binder, notes, tag editor, scene links
-  wwwroot/              Static assets (css, js, client libraries, uploads)
+  Data/                              AppDbContext + design-time factory
+  Models/                            Entity classes
+  Pages/                             Razor Pages (Books, Binder, Scenes, Search, Export, ...)
+  Services/                          Domain services (search, snapshots, stats, export, backups, ...)
+  Configuration/                     Database provider options & registration
+  TagHelpers/                        Markdown tag helper
+  ViewComponents/                    Binder, notes, tag editor, scene links
+  wwwroot/                           Static assets (css, js, client libraries, uploads)
+src/Chronicle.Migrations.Sqlite/     EF Core migrations for SQLite
+src/Chronicle.Migrations.Postgres/   EF Core migrations for PostgreSQL
+src/Chronicle.Migrations.SqlServer/  EF Core migrations for SQL Server
 ```
 
 ## Data & privacy
 
-All content is stored locally in the SQLite database and the `wwwroot/uploads` folder (cover images). Nothing is sent off your machine.
+All content is stored locally in your configured database and the `wwwroot/uploads` folder (cover images). Nothing is sent off your machine.
