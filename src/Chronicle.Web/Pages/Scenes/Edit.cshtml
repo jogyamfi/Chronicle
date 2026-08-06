@@ -1,0 +1,143 @@
+@page
+@model Chronicle.Web.Pages.Scenes.EditModel
+@using Chronicle.Web.Models
+@using Chronicle.Web.Services
+@{
+    ViewData["Title"] = Model.Input.Title;
+    var target = Model.Input.WordCountTarget ?? 0;
+    var percent = target > 0 ? Math.Min(100, (int)Math.Round(Model.WordCount * 100.0 / target)) : 0;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="/Chapters/Overview" asp-route-id="@Model.ChapterId">@Model.ChapterTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Input.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="scene-editor" id="sceneEditor" data-scene-id="@Model.SceneId">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h1 class="h3 mb-0">Scene</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" asp-page="/Snapshots/Index" asp-route-sceneId="@Model.SceneId">History</a>
+            <button type="button" class="btn btn-outline-secondary" id="snapshotBtn">Save snapshot</button>
+            <button type="button" class="btn btn-primary" id="saveBtn">Save now</button>
+            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteSceneModal">Delete</button>
+        </div>
+    </div>
+
+    <div class="alert alert-danger d-none" id="editorError" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Input.Title" class="form-label">Title</label>
+        <input asp-for="Input.Title" class="form-control form-control-lg" id="Input_Title" autocomplete="off" />
+    </div>
+
+    <div class="mb-2">
+        <label asp-for="Input.Content" class="form-label">Content</label>
+        <textarea asp-for="Input.Content" id="contentEditor"></textarea>
+    </div>
+
+    <div class="scene-statusbar mb-4" aria-live="polite">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <span class="scene-wordcount"><strong id="wordCount">@Model.WordCount.ToString("N0")</strong> words</span>
+            <span class="scene-target text-muted @(target > 0 ? "" : "d-none")" id="targetLabel">
+                / <span id="targetValue">@target.ToString("N0")</span> target
+            </span>
+            <span class="scene-saved text-muted ms-auto" id="saveStatus">All changes saved</span>
+        </div>
+        <div class="progress mt-2 @(target > 0 ? "" : "d-none")" id="targetProgress" style="height: 6px;">
+            <div class="progress-bar" role="progressbar" id="targetBar" style="width: @percent%"
+                 aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100"></div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Input.Synopsis" class="form-label">Synopsis</label>
+        <textarea asp-for="Input.Synopsis" class="form-control" id="synopsisEditor" rows="4"></textarea>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteSceneModal" tabindex="-1" aria-labelledby="deleteSceneLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.SceneId">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="deleteSceneLabel">Delete scene</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete <strong>@Model.Input.Title</strong>? This permanently removes the scene and its content.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete scene</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Metadata {
+    <div class="mb-3">
+        <label asp-for="Input.Status" class="form-label">Status</label>
+        <select asp-for="Input.Status" asp-items="Html.GetEnumSelectList<SceneStatus>()" class="form-select" id="Input_Status"></select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Input.PointOfView" class="form-label">Point of view</label>
+        <input asp-for="Input.PointOfView" class="form-control" id="Input_PointOfView" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Input.WordCountTarget" class="form-label">Word-count target</label>
+        <input asp-for="Input.WordCountTarget" class="form-control" type="number" min="1" id="Input_WordCountTarget" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Input.TimelinePosition" class="form-label">Timeline position</label>
+        <input asp-for="Input.TimelinePosition" class="form-control" placeholder="e.g. Day 3, morning" id="Input_TimelinePosition" />
+    </div>
+
+    <hr />
+
+    <div class="mb-4">
+        <h2 class="h6">Tags</h2>
+        @await Component.InvokeAsync("TagEditor", new { type = TagTargetType.Scene, entityId = Model.SceneId, bookId = Model.BookId })
+    </div>
+
+    <div class="mb-4">
+        <h2 class="h6">Characters</h2>
+        @await Component.InvokeAsync("SceneLinks", new { kind = SceneLinkKind.Character, sceneId = Model.SceneId, bookId = Model.BookId })
+    </div>
+
+    <div class="mb-4">
+        <h2 class="h6">Locations</h2>
+        @await Component.InvokeAsync("SceneLinks", new { kind = SceneLinkKind.Location, sceneId = Model.SceneId, bookId = Model.BookId })
+    </div>
+
+    <div class="mb-4">
+        <h2 class="h6">Plot threads</h2>
+        @await Component.InvokeAsync("SceneLinks", new { kind = SceneLinkKind.PlotThread, sceneId = Model.SceneId, bookId = Model.BookId })
+    </div>
+
+    <div class="mb-2">
+        <h2 class="h6">Notes</h2>
+        @await Component.InvokeAsync("Notes", new { entityType = NoteEntityType.Scene, entityId = Model.SceneId })
+    </div>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/easymde/dist/easymde.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/easymde/dist/easymde.min.js"></script>
+    <script src="~/js/scene-editor.js" asp-append-version="true"></script>
+}
