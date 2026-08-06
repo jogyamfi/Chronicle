@@ -1,0 +1,384 @@
+﻿-- ============================================================================
+-- Chronicle - SQL Server schema
+-- Generated from the Chronicle.Migrations.SqlServer migrations (EF Core 8).
+--
+-- Cascade adjustments (vs. the SQLite/Postgres model):
+-- SQL Server rejects multiple cascade paths to the same table (error 1785), so
+-- the redundant paths below were switched to ON DELETE NO ACTION. The primary
+-- ownership cascade (Book -> Part/Chapter/Scene and Book -> metadata) is kept,
+-- so deleting a Book still removes all of its content.
+--   * FK_Chapters_Parts_PartId .................. CASCADE -> NO ACTION
+--   * FK_*Tags_Tags_TagId (Scene/Chapter/Character/Location) . CASCADE -> NO ACTION
+--   * FK_PlotThreadScenes_PlotThreads_PlotThreadId  CASCADE -> NO ACTION
+--   * FK_SceneCharacters_Characters_CharacterId . CASCADE -> NO ACTION
+--   * FK_SceneLocations_Locations_LocationId .... CASCADE -> NO ACTION
+--   * FK_TimelineEvents_{Scene,Character,Location} SET NULL -> NO ACTION
+--
+-- Consequence: on SQL Server, deleting a *secondary* parent that still has
+-- dependents (a Tag/PlotThread in use, a Character/Location referenced by a
+-- scene, or a Scene/Character/Location referenced by a timeline event, or a
+-- Part that still has chapters) is blocked; remove or reassign those rows first.
+-- ============================================================================
+
+IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+CREATE TABLE [Books] (
+    [Id] int NOT NULL IDENTITY,
+    [Title] nvarchar(300) NOT NULL,
+    [Subtitle] nvarchar(max) NULL,
+    [Description] nvarchar(max) NULL,
+    [CoverImagePath] nvarchar(max) NULL,
+    [Genre] nvarchar(max) NULL,
+    [WordCountTarget] int NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Books] PRIMARY KEY ([Id])
+);
+GO
+
+CREATE TABLE [Notes] (
+    [Id] int NOT NULL IDENTITY,
+    [EntityType] int NOT NULL,
+    [EntityId] int NOT NULL,
+    [Content] nvarchar(max) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Notes] PRIMARY KEY ([Id])
+);
+GO
+
+CREATE TABLE [Characters] (
+    [Id] int NOT NULL IDENTITY,
+    [BookId] int NOT NULL,
+    [Name] nvarchar(200) NOT NULL,
+    [Aliases] nvarchar(max) NULL,
+    [Role] int NOT NULL,
+    [Synopsis] nvarchar(max) NULL,
+    [Description] nvarchar(max) NULL,
+    [Arc] nvarchar(max) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Characters] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Characters_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [Locations] (
+    [Id] int NOT NULL IDENTITY,
+    [BookId] int NOT NULL,
+    [Name] nvarchar(200) NOT NULL,
+    [Description] nvarchar(max) NULL,
+    [ImagePath] nvarchar(max) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Locations] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Locations_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [Parts] (
+    [Id] int NOT NULL IDENTITY,
+    [BookId] int NOT NULL,
+    [Title] nvarchar(300) NOT NULL,
+    [Synopsis] nvarchar(max) NULL,
+    [SortOrder] int NOT NULL,
+    [Status] int NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Parts] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Parts_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [PlotThreads] (
+    [Id] int NOT NULL IDENTITY,
+    [BookId] int NOT NULL,
+    [Name] nvarchar(200) NOT NULL,
+    [Description] nvarchar(max) NULL,
+    [Color] nvarchar(max) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_PlotThreads] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_PlotThreads_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [Tags] (
+    [Id] int NOT NULL IDENTITY,
+    [BookId] int NOT NULL,
+    [Name] nvarchar(100) NOT NULL,
+    [Color] nvarchar(max) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Tags] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Tags_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [Chapters] (
+    [Id] int NOT NULL IDENTITY,
+    [PartId] int NULL,
+    [BookId] int NOT NULL,
+    [Title] nvarchar(300) NOT NULL,
+    [Synopsis] nvarchar(max) NULL,
+    [SortOrder] int NOT NULL,
+    [WordCountTarget] int NULL,
+    [Status] int NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Chapters] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Chapters_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_Chapters_Parts_PartId] FOREIGN KEY ([PartId]) REFERENCES [Parts] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [CharacterTags] (
+    [CharacterId] int NOT NULL,
+    [TagId] int NOT NULL,
+    CONSTRAINT [PK_CharacterTags] PRIMARY KEY ([CharacterId], [TagId]),
+    CONSTRAINT [FK_CharacterTags_Characters_CharacterId] FOREIGN KEY ([CharacterId]) REFERENCES [Characters] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_CharacterTags_Tags_TagId] FOREIGN KEY ([TagId]) REFERENCES [Tags] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [LocationTags] (
+    [LocationId] int NOT NULL,
+    [TagId] int NOT NULL,
+    CONSTRAINT [PK_LocationTags] PRIMARY KEY ([LocationId], [TagId]),
+    CONSTRAINT [FK_LocationTags_Locations_LocationId] FOREIGN KEY ([LocationId]) REFERENCES [Locations] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_LocationTags_Tags_TagId] FOREIGN KEY ([TagId]) REFERENCES [Tags] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [ChapterTags] (
+    [ChapterId] int NOT NULL,
+    [TagId] int NOT NULL,
+    CONSTRAINT [PK_ChapterTags] PRIMARY KEY ([ChapterId], [TagId]),
+    CONSTRAINT [FK_ChapterTags_Chapters_ChapterId] FOREIGN KEY ([ChapterId]) REFERENCES [Chapters] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_ChapterTags_Tags_TagId] FOREIGN KEY ([TagId]) REFERENCES [Tags] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [Scenes] (
+    [Id] int NOT NULL IDENTITY,
+    [ChapterId] int NOT NULL,
+    [Title] nvarchar(300) NOT NULL,
+    [Synopsis] nvarchar(max) NULL,
+    [Content] nvarchar(max) NULL,
+    [SortOrder] int NOT NULL,
+    [WordCountTarget] int NULL,
+    [PointOfView] nvarchar(max) NULL,
+    [Status] int NOT NULL,
+    [TimelinePosition] nvarchar(max) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Scenes] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Scenes_Chapters_ChapterId] FOREIGN KEY ([ChapterId]) REFERENCES [Chapters] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [PlotThreadScenes] (
+    [PlotThreadId] int NOT NULL,
+    [SceneId] int NOT NULL,
+    CONSTRAINT [PK_PlotThreadScenes] PRIMARY KEY ([PlotThreadId], [SceneId]),
+    CONSTRAINT [FK_PlotThreadScenes_PlotThreads_PlotThreadId] FOREIGN KEY ([PlotThreadId]) REFERENCES [PlotThreads] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_PlotThreadScenes_Scenes_SceneId] FOREIGN KEY ([SceneId]) REFERENCES [Scenes] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [SceneCharacters] (
+    [SceneId] int NOT NULL,
+    [CharacterId] int NOT NULL,
+    CONSTRAINT [PK_SceneCharacters] PRIMARY KEY ([SceneId], [CharacterId]),
+    CONSTRAINT [FK_SceneCharacters_Characters_CharacterId] FOREIGN KEY ([CharacterId]) REFERENCES [Characters] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_SceneCharacters_Scenes_SceneId] FOREIGN KEY ([SceneId]) REFERENCES [Scenes] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [SceneLocations] (
+    [SceneId] int NOT NULL,
+    [LocationId] int NOT NULL,
+    CONSTRAINT [PK_SceneLocations] PRIMARY KEY ([SceneId], [LocationId]),
+    CONSTRAINT [FK_SceneLocations_Locations_LocationId] FOREIGN KEY ([LocationId]) REFERENCES [Locations] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_SceneLocations_Scenes_SceneId] FOREIGN KEY ([SceneId]) REFERENCES [Scenes] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [SceneTags] (
+    [SceneId] int NOT NULL,
+    [TagId] int NOT NULL,
+    CONSTRAINT [PK_SceneTags] PRIMARY KEY ([SceneId], [TagId]),
+    CONSTRAINT [FK_SceneTags_Scenes_SceneId] FOREIGN KEY ([SceneId]) REFERENCES [Scenes] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_SceneTags_Tags_TagId] FOREIGN KEY ([TagId]) REFERENCES [Tags] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [Snapshots] (
+    [Id] int NOT NULL IDENTITY,
+    [SceneId] int NOT NULL,
+    [Content] nvarchar(max) NULL,
+    [Label] nvarchar(max) NULL,
+    [SavedAt] datetime2 NOT NULL,
+    [WordCount] int NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Snapshots] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Snapshots_Scenes_SceneId] FOREIGN KEY ([SceneId]) REFERENCES [Scenes] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [TimelineEvents] (
+    [Id] int NOT NULL IDENTITY,
+    [BookId] int NOT NULL,
+    [Title] nvarchar(300) NOT NULL,
+    [Description] nvarchar(max) NULL,
+    [ChronologicalDate] nvarchar(max) NULL,
+    [SortOrder] int NOT NULL,
+    [LinkedSceneId] int NULL,
+    [LinkedCharacterId] int NULL,
+    [LinkedLocationId] int NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_TimelineEvents] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_TimelineEvents_Books_BookId] FOREIGN KEY ([BookId]) REFERENCES [Books] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_TimelineEvents_Characters_LinkedCharacterId] FOREIGN KEY ([LinkedCharacterId]) REFERENCES [Characters] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_TimelineEvents_Locations_LinkedLocationId] FOREIGN KEY ([LinkedLocationId]) REFERENCES [Locations] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_TimelineEvents_Scenes_LinkedSceneId] FOREIGN KEY ([LinkedSceneId]) REFERENCES [Scenes] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [WritingSessions] (
+    [Id] int NOT NULL IDENTITY,
+    [SceneId] int NOT NULL,
+    [Date] date NOT NULL,
+    [WordsWritten] int NOT NULL,
+    [WordCountAtEnd] int NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_WritingSessions] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_WritingSessions_Scenes_SceneId] FOREIGN KEY ([SceneId]) REFERENCES [Scenes] ([Id]) ON DELETE CASCADE
+);
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'CoverImagePath', N'CreatedAt', N'Description', N'Genre', N'Subtitle', N'Title', N'UpdatedAt', N'WordCountTarget') AND [object_id] = OBJECT_ID(N'[Books]'))
+    SET IDENTITY_INSERT [Books] ON;
+INSERT INTO [Books] ([Id], [CoverImagePath], [CreatedAt], [Description], [Genre], [Subtitle], [Title], [UpdatedAt], [WordCountTarget])
+VALUES (1, NULL, '2024-01-01T00:00:00.0000000Z', N'This sample Book was created on first run. Edit or delete it to begin your own manuscript.', N'Fantasy', N'A Chronicle sample project', N'My First Book', '2024-01-01T00:00:00.0000000Z', 80000);
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'CoverImagePath', N'CreatedAt', N'Description', N'Genre', N'Subtitle', N'Title', N'UpdatedAt', N'WordCountTarget') AND [object_id] = OBJECT_ID(N'[Books]'))
+    SET IDENTITY_INSERT [Books] OFF;
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'BookId', N'CreatedAt', N'SortOrder', N'Status', N'Synopsis', N'Title', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[Parts]'))
+    SET IDENTITY_INSERT [Parts] ON;
+INSERT INTO [Parts] ([Id], [BookId], [CreatedAt], [SortOrder], [Status], [Synopsis], [Title], [UpdatedAt])
+VALUES (1, 1, '2024-01-01T00:00:00.0000000Z', 0, 0, N'The opening movement of the story.', N'Part One', '2024-01-01T00:00:00.0000000Z');
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'BookId', N'CreatedAt', N'SortOrder', N'Status', N'Synopsis', N'Title', N'UpdatedAt') AND [object_id] = OBJECT_ID(N'[Parts]'))
+    SET IDENTITY_INSERT [Parts] OFF;
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'BookId', N'CreatedAt', N'PartId', N'SortOrder', N'Status', N'Synopsis', N'Title', N'UpdatedAt', N'WordCountTarget') AND [object_id] = OBJECT_ID(N'[Chapters]'))
+    SET IDENTITY_INSERT [Chapters] ON;
+INSERT INTO [Chapters] ([Id], [BookId], [CreatedAt], [PartId], [SortOrder], [Status], [Synopsis], [Title], [UpdatedAt], [WordCountTarget])
+VALUES (1, 1, '2024-01-01T00:00:00.0000000Z', 1, 0, 0, N'Where it all begins.', N'Chapter One', '2024-01-01T00:00:00.0000000Z', NULL);
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'BookId', N'CreatedAt', N'PartId', N'SortOrder', N'Status', N'Synopsis', N'Title', N'UpdatedAt', N'WordCountTarget') AND [object_id] = OBJECT_ID(N'[Chapters]'))
+    SET IDENTITY_INSERT [Chapters] OFF;
+GO
+
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'ChapterId', N'Content', N'CreatedAt', N'PointOfView', N'SortOrder', N'Status', N'Synopsis', N'TimelinePosition', N'Title', N'UpdatedAt', N'WordCountTarget') AND [object_id] = OBJECT_ID(N'[Scenes]'))
+    SET IDENTITY_INSERT [Scenes] ON;
+INSERT INTO [Scenes] ([Id], [ChapterId], [Content], [CreatedAt], [PointOfView], [SortOrder], [Status], [Synopsis], [TimelinePosition], [Title], [UpdatedAt], [WordCountTarget])
+VALUES (1, 1, CONCAT(CAST(N'# Opening Scene' AS nvarchar(max)), nchar(10), nchar(10), N'Start writing here...'), '2024-01-01T00:00:00.0000000Z', NULL, 0, 0, N'The very first index card.', NULL, N'Opening Scene', '2024-01-01T00:00:00.0000000Z', NULL);
+IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'ChapterId', N'Content', N'CreatedAt', N'PointOfView', N'SortOrder', N'Status', N'Synopsis', N'TimelinePosition', N'Title', N'UpdatedAt', N'WordCountTarget') AND [object_id] = OBJECT_ID(N'[Scenes]'))
+    SET IDENTITY_INSERT [Scenes] OFF;
+GO
+
+CREATE INDEX [IX_Books_Title] ON [Books] ([Title]);
+GO
+
+CREATE INDEX [IX_Chapters_BookId_SortOrder] ON [Chapters] ([BookId], [SortOrder]);
+GO
+
+CREATE INDEX [IX_Chapters_PartId] ON [Chapters] ([PartId]);
+GO
+
+CREATE INDEX [IX_ChapterTags_TagId] ON [ChapterTags] ([TagId]);
+GO
+
+CREATE INDEX [IX_Characters_BookId_Name] ON [Characters] ([BookId], [Name]);
+GO
+
+CREATE INDEX [IX_CharacterTags_TagId] ON [CharacterTags] ([TagId]);
+GO
+
+CREATE INDEX [IX_Locations_BookId_Name] ON [Locations] ([BookId], [Name]);
+GO
+
+CREATE INDEX [IX_LocationTags_TagId] ON [LocationTags] ([TagId]);
+GO
+
+CREATE INDEX [IX_Notes_EntityType_EntityId] ON [Notes] ([EntityType], [EntityId]);
+GO
+
+CREATE INDEX [IX_Parts_BookId_SortOrder] ON [Parts] ([BookId], [SortOrder]);
+GO
+
+CREATE INDEX [IX_PlotThreads_BookId] ON [PlotThreads] ([BookId]);
+GO
+
+CREATE INDEX [IX_PlotThreadScenes_SceneId] ON [PlotThreadScenes] ([SceneId]);
+GO
+
+CREATE INDEX [IX_SceneCharacters_CharacterId] ON [SceneCharacters] ([CharacterId]);
+GO
+
+CREATE INDEX [IX_SceneLocations_LocationId] ON [SceneLocations] ([LocationId]);
+GO
+
+CREATE INDEX [IX_Scenes_ChapterId_SortOrder] ON [Scenes] ([ChapterId], [SortOrder]);
+GO
+
+CREATE INDEX [IX_SceneTags_TagId] ON [SceneTags] ([TagId]);
+GO
+
+CREATE INDEX [IX_Snapshots_SceneId] ON [Snapshots] ([SceneId]);
+GO
+
+CREATE UNIQUE INDEX [IX_Tags_BookId_Name] ON [Tags] ([BookId], [Name]);
+GO
+
+CREATE INDEX [IX_TimelineEvents_BookId_SortOrder] ON [TimelineEvents] ([BookId], [SortOrder]);
+GO
+
+CREATE INDEX [IX_TimelineEvents_LinkedCharacterId] ON [TimelineEvents] ([LinkedCharacterId]);
+GO
+
+CREATE INDEX [IX_TimelineEvents_LinkedLocationId] ON [TimelineEvents] ([LinkedLocationId]);
+GO
+
+CREATE INDEX [IX_TimelineEvents_LinkedSceneId] ON [TimelineEvents] ([LinkedSceneId]);
+GO
+
+CREATE INDEX [IX_WritingSessions_Date] ON [WritingSessions] ([Date]);
+GO
+
+CREATE INDEX [IX_WritingSessions_SceneId_Date] ON [WritingSessions] ([SceneId], [Date]);
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20260806093115_InitialCreate', N'8.0.11');
+GO
+
+COMMIT;
+GO
+

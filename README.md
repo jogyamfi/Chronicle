@@ -129,17 +129,28 @@ Pass `--connection "<connection string>"` to target a specific database, and use
 `dotnet ef migrations add <Name> -p <project> -s <project>` to add a migration for a provider
 (a model change must be added to all three projects).
 
+Ready-to-run DDL scripts for all three providers are also checked in under
+[`sql/`](sql): [`sql/chronicle-sqlite.sql`](sql/chronicle-sqlite.sql),
+[`sql/chronicle-postgres.sql`](sql/chronicle-postgres.sql), and
+[`sql/chronicle-sqlserver.sql`](sql/chronicle-sqlserver.sql). Apply one to an empty database
+to create every object (the SQL Server script includes the cascade adjustments described
+below).
+
 | Provider   | Status | Full-text search | Auto-backup |
 |------------|--------|------------------|-------------|
 | SQLite     | Default, verified | FTS5 (ranked snippets) | Online-backup API |
-| PostgreSQL | Migrations generated (not runtime-verified here) | `tsvector` + GIN (`ts_headline`) | Use `pg_dump` |
-| SQL Server | See caveat below | Portable LIKE fallback | Use `BACKUP DATABASE` |
+| PostgreSQL | Migrations + SQL script generated (not runtime-verified here) | `tsvector` + GIN (`ts_headline`) | Use `pg_dump` |
+| SQL Server | SQL script verified; EF migration needs cascade edits | Portable LIKE fallback | Use `BACKUP DATABASE` |
 
-> **SQL Server caveat:** the EF model uses cascade-delete relationships that form multiple
-> cascade paths to the same table, which SQL Server rejects (error 1785), so the SQL Server
-> `InitialCreate` does not yet apply cleanly. Making SQL Server fully functional requires
-> provider-specific delete-behavior changes (and matching cascade cleanup in the delete
-> handlers). Until then, SQLite and PostgreSQL are the supported providers.
+> **SQL Server cascade note:** the EF model uses cascade-delete relationships that form
+> multiple cascade paths to the same table, which SQL Server rejects (error 1785), so the
+> generated EF `InitialCreate` migration does not apply cleanly. The checked-in
+> [`sql/chronicle-sqlserver.sql`](sql/chronicle-sqlserver.sql) script fixes this by switching
+> the redundant paths to `ON DELETE NO ACTION` (the primary `Book → Part → Chapter → Scene`
+> cascade is preserved). As a result, on SQL Server deleting a *secondary* parent that still
+> has dependents (a tag/plot thread in use, a character/location referenced by a scene, a
+> scene/character/location referenced by a timeline event, or a part that still has chapters)
+> is blocked until those rows are removed or reassigned.
 
 ## Project structure
 

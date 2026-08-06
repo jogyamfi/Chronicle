@@ -3,7 +3,7 @@ bin/
 obj/
 
 # Local database and backups
-*.db
+#*.db
 *.db-shm
 *.db-wal
 backups/
