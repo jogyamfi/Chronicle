@@ -1,0 +1,23 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = Model.StatusCodeValue is int code ? $"Error {code}" : "Error";
+}
+
+<div class="text-center py-5">
+    @if (Model.StatusCodeValue is int status)
+    {
+        <p class="display-1 fw-bold text-muted mb-0">@status</p>
+    }
+    <h1 class="h3 text-danger">@Model.Title</h1>
+    <p class="text-muted">@Model.Message</p>
+
+    <a asp-page="/Index" class="btn btn-primary mt-2">Back to dashboard</a>
+
+    @if (Model.ShowRequestId)
+    {
+        <p class="text-muted small mt-4">
+            Request ID: <code>@Model.RequestId</code>
+        </p>
+    }
+</div>
