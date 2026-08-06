@@ -1,0 +1,151 @@
+@page
+@model Chronicle.Web.Pages.Books.IndexModel
+@{
+    ViewData["Title"] = "Books";
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Books</h1>
+    <a class="btn btn-primary" asp-page="Create">
+        <span class="app-icon">&#43;</span> New book
+    </a>
+</div>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (Model.BooksList.Count == 0)
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <p class="text-secondary mb-3">You have no books yet.</p>
+            <a class="btn btn-primary" asp-page="Create">Create your first book</a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        @foreach (var book in Model.BooksList)
+        {
+            var isCurrent = Model.CurrentBookId == book.Id;
+            <div class="col">
+                <div class="card h-100 @(isCurrent ? "border-primary" : null)">
+                    <div class="row g-0 h-100">
+                        <div class="col-4">
+                            @if (!string.IsNullOrEmpty(book.CoverImagePath))
+                            {
+                                <img src="@book.CoverImagePath" alt="Cover of @book.Title"
+                                     class="img-fluid rounded-start h-100 book-cover" />
+                            }
+                            else
+                            {
+                                <div class="book-cover book-cover-placeholder rounded-start d-flex align-items-center justify-content-center h-100">
+                                    <span class="app-icon fs-1">&#128214;</span>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-8">
+                            <div class="card-body d-flex flex-column h-100">
+                                <div class="d-flex align-items-start justify-content-between gap-2">
+                                    <h2 class="h5 card-title mb-1">
+                                        <a class="text-decoration-none" asp-page="Edit" asp-route-id="@book.Id">@book.Title</a>
+                                    </h2>
+                                    @if (isCurrent)
+                                    {
+                                        <span class="badge text-bg-primary flex-shrink-0">Current</span>
+                                    }
+                                </div>
+                                @if (!string.IsNullOrEmpty(book.Subtitle))
+                                {
+                                    <p class="text-secondary small mb-1">@book.Subtitle</p>
+                                }
+                                @if (!string.IsNullOrEmpty(book.Genre))
+                                {
+                                    <p class="mb-2"><span class="badge text-bg-secondary">@book.Genre</span></p>
+                                }
+
+                                <div class="mt-auto">
+                                    @if (book.WordCountTarget is > 0)
+                                    {
+                                        <div class="d-flex justify-content-between small text-secondary mb-1">
+                                            <span>@book.WordCount.ToString("N0") / @book.WordCountTarget.Value.ToString("N0") words</span>
+                                            <span>@book.ProgressPercent%</span>
+                                        </div>
+                                        <div class="progress" role="progressbar" aria-label="Word count progress"
+                                             aria-valuenow="@book.ProgressPercent" aria-valuemin="0" aria-valuemax="100" style="height: 0.5rem;">
+                                            <div class="progress-bar" style="width: @book.ProgressPercent%"></div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <p class="small text-secondary mb-1">@book.WordCount.ToString("N0") words</p>
+                                    }
+                                    <p class="small text-secondary mt-2 mb-2">
+                                        Updated @book.UpdatedAt.ToLocalTime().ToString("g")
+                                    </p>
+
+                                    <div class="d-flex flex-wrap gap-2">
+                                        @if (!isCurrent)
+                                        {
+                                            <form method="post" asp-page-handler="SetCurrent" asp-route-id="@book.Id">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary">Set current</button>
+                                            </form>
+                                        }
+                                        <a class="btn btn-sm btn-outline-secondary" asp-page="Edit" asp-route-id="@book.Id">Edit</a>
+                                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                                data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                                data-book-id="@book.Id" data-book-title="@book.Title">
+                                            Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete" id="deleteForm">
+                <input type="hidden" name="id" id="deleteBookId" />
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="deleteModalLabel">Delete book</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete <strong id="deleteBookTitle"></strong>? This permanently removes all of its parts,
+                        chapters, scenes, and metadata.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete book</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var modal = document.getElementById('deleteModal');
+            if (!modal) return;
+            modal.addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                document.getElementById('deleteBookId').value = button.getAttribute('data-book-id');
+                document.getElementById('deleteBookTitle').textContent = button.getAttribute('data-book-title');
+            });
+        })();
+    </script>
+}

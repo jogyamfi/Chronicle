@@ -1,0 +1,144 @@
+@page
+@model Chronicle.Web.Pages.Parts.OverviewModel
+@using Chronicle.Web.Models
+@using Chronicle.Web.Services
+@{
+    ViewData["Title"] = Model.Input.Title;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Input.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Part</h1>
+    <div class="d-flex gap-2">
+        <span class="badge align-self-center @StatusDisplay.BadgeClass(Model.Input.Status)">@StatusDisplay.Label(Model.Input.Status)</span>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deletePartModal">Delete part</button>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" asp-page-handler="Save" asp-route-id="@Model.PartId">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Title" class="form-label">Title</label>
+                <input asp-for="Input.Title" class="form-control" />
+                <span asp-validation-for="Input.Title" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Status" class="form-label">Status</label>
+                <select asp-for="Input.Status" asp-items="Html.GetEnumSelectList<WorkStatus>()" class="form-select"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Synopsis" class="form-label">Synopsis</label>
+                <textarea asp-for="Input.Synopsis" class="form-control" id="synopsisEditor" rows="8"></textarea>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save part</button>
+                <a class="btn btn-outline-secondary" asp-page="/Index">Back</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span class="fw-semibold">Chapters</span>
+                <form method="post" asp-page-handler="AddChapter" asp-route-id="@Model.PartId" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">&#43; Chapter</button>
+                </form>
+            </div>
+            <div class="card-body">
+                <p class="text-secondary small">Total: @Model.TotalWordCount.ToString("N0") words</p>
+                @if (Model.Chapters.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No chapters yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Words</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var chapter in Model.Chapters)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-page="/Chapters/Overview" asp-route-id="@chapter.Id">@chapter.Title</a>
+                                            @if (!string.IsNullOrEmpty(chapter.SynopsisPreview))
+                                            {
+                                                <div class="text-muted small">@chapter.SynopsisPreview</div>
+                                            }
+                                        </td>
+                                        <td><span class="badge @StatusDisplay.BadgeClass(chapter.Status)">@StatusDisplay.Label(chapter.Status)</span></td>
+                                        <td class="text-end">@chapter.WordCount.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deletePartModal" tabindex="-1" aria-labelledby="deletePartLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.PartId">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="deletePartLabel">Delete part</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete <strong>@Model.Input.Title</strong>? This permanently removes its chapters and scenes.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete part</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/easymde/dist/easymde.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/easymde/dist/easymde.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var el = document.getElementById('synopsisEditor');
+            if (el && window.EasyMDE) {
+                new EasyMDE({ element: el, spellChecker: false, status: false, minHeight: '160px' });
+            }
+        })();
+    </script>
+}

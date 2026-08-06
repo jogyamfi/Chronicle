@@ -1,0 +1,28 @@
+@model Chronicle.Web.Services.BinderChapter
+@using Chronicle.Web.Services
+
+<li class="binder-node" data-node data-id="@Model.Id">
+    <details open class="binder-chapter">
+        <summary class="binder-summary">
+            <span class="binder-handle" title="Drag to reorder">&#8942;&#8942;</span>
+            <a class="binder-label" asp-page="/Chapters/Overview" asp-route-id="@Model.Id">@Model.Title</a>
+            <span class="badge binder-badge @StatusDisplay.BadgeClass(Model.Status)">@StatusDisplay.Label(Model.Status)</span>
+            <button class="btn btn-sm btn-link p-0 binder-add" type="button"
+                    hx-post="/Binder?handler=AddScene&chapterId=@Model.Id"
+                    hx-target="#app-binder" hx-swap="outerHTML" title="Add scene to chapter">&#43;Sc</button>
+        </summary>
+        <ul class="binder-list" data-sortable="scene">
+            @foreach (var scene in Model.Scenes)
+            {
+                <li class="binder-node binder-scene" data-node data-id="@scene.Id">
+                    <span class="binder-summary">
+                        <span class="binder-handle" title="Drag to reorder">&#8942;&#8942;</span>
+                        <a class="binder-label" asp-page="/Scenes/Edit" asp-route-id="@scene.Id">@scene.Title</a>
+                        <span class="badge binder-badge @StatusDisplay.BadgeClass(scene.Status)">@StatusDisplay.Label(scene.Status)</span>
+                        <span class="binder-words text-muted small">@scene.WordCount.ToString("N0")</span>
+                    </span>
+                </li>
+            }
+        </ul>
+    </details>
+</li>

@@ -1,0 +1,156 @@
+@page
+@model Chronicle.Web.Pages.Chapters.OverviewModel
+@using Chronicle.Web.Models
+@using Chronicle.Web.Services
+@{
+    ViewData["Title"] = Model.Input.Title;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Input.Title</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Chapter</h1>
+    <div class="d-flex gap-2">
+        <span class="badge align-self-center @StatusDisplay.BadgeClass(Model.Input.Status)">@StatusDisplay.Label(Model.Input.Status)</span>
+        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteChapterModal">Delete chapter</button>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" asp-page-handler="Save" asp-route-id="@Model.ChapterId">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Title" class="form-label">Title</label>
+                <input asp-for="Input.Title" class="form-control" />
+                <span asp-validation-for="Input.Title" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Input.Status" class="form-label">Status</label>
+                    <select asp-for="Input.Status" asp-items="Html.GetEnumSelectList<WorkStatus>()" class="form-select"></select>
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Input.WordCountTarget" class="form-label">Word-count target</label>
+                    <input asp-for="Input.WordCountTarget" class="form-control" type="number" min="1" />
+                    <span asp-validation-for="Input.WordCountTarget" class="text-danger"></span>
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label asp-for="Input.PartId" class="form-label">Part</label>
+                    <select asp-for="Input.PartId" asp-items="Model.PartOptions" class="form-select"></select>
+                    <span asp-validation-for="Input.PartId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Input.Synopsis" class="form-label">Synopsis</label>
+                <textarea asp-for="Input.Synopsis" class="form-control" id="synopsisEditor" rows="8"></textarea>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save chapter</button>
+                <a class="btn btn-outline-secondary" asp-page="/Index">Back</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <span class="fw-semibold">Scenes</span>
+                <form method="post" asp-page-handler="AddScene" asp-route-id="@Model.ChapterId" class="m-0">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">&#43; Scene</button>
+                </form>
+            </div>
+            <div class="card-body">
+                <p class="text-secondary small">Total: @Model.TotalWordCount.ToString("N0") words</p>
+                @if (Model.Scenes.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No scenes yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Title</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Words</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var scene in Model.Scenes)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-page="/Scenes/Edit" asp-route-id="@scene.Id">@scene.Title</a>
+                                            @if (!string.IsNullOrEmpty(scene.SynopsisPreview))
+                                            {
+                                                <div class="text-muted small">@scene.SynopsisPreview</div>
+                                            }
+                                        </td>
+                                        <td><span class="badge @StatusDisplay.BadgeClass(scene.Status)">@StatusDisplay.Label(scene.Status)</span></td>
+                                        <td class="text-end">@scene.WordCount.ToString("N0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteChapterModal" tabindex="-1" aria-labelledby="deleteChapterLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.ChapterId">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="deleteChapterLabel">Delete chapter</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete <strong>@Model.Input.Title</strong>? This permanently removes its scenes.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete chapter</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/easymde/dist/easymde.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/easymde/dist/easymde.min.js"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            var el = document.getElementById('synopsisEditor');
+            if (el && window.EasyMDE) {
+                new EasyMDE({ element: el, spellChecker: false, status: false, minHeight: '160px' });
+            }
+        })();
+    </script>
+}

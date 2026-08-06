@@ -1,0 +1,49 @@
+@model Chronicle.Web.Services.BinderTree
+@using Chronicle.Web.Services
+
+<div id="app-binder" class="binder">
+    <div class="binder-toolbar d-flex flex-wrap gap-1 mb-2">
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                hx-post="/Binder?handler=AddPart" hx-target="#app-binder" hx-swap="outerHTML"
+                title="Add a part">&#43; Part</button>
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+                hx-post="/Binder?handler=AddChapter" hx-target="#app-binder" hx-swap="outerHTML"
+                title="Add a chapter">&#43; Chapter</button>
+    </div>
+
+    @if (Model.Parts.Count == 0 && Model.LooseChapters.Count == 0)
+    {
+        <p class="text-muted small mb-0">No structure yet. Use the buttons above to add a part or chapter.</p>
+    }
+
+    <ul class="binder-list binder-root" data-sortable="part">
+        @foreach (var part in Model.Parts)
+        {
+            <li class="binder-node" data-node data-id="@part.Id">
+                <details open class="binder-part">
+                    <summary class="binder-summary">
+                        <span class="binder-handle" title="Drag to reorder">&#8942;&#8942;</span>
+                        <a class="binder-label" asp-page="/Parts/Overview" asp-route-id="@part.Id">@part.Title</a>
+                        <span class="badge binder-badge @StatusDisplay.BadgeClass(part.Status)">@StatusDisplay.Label(part.Status)</span>
+                        <button class="btn btn-sm btn-link p-0 binder-add" type="button"
+                                hx-post="/Binder?handler=AddChapter&partId=@part.Id"
+                                hx-target="#app-binder" hx-swap="outerHTML" title="Add chapter to part">&#43;Ch</button>
+                    </summary>
+                    <ul class="binder-list" data-sortable="chapter">
+                        @foreach (var chapter in part.Chapters)
+                        {
+                            <partial name="/Pages/Binder/_BinderChapter.cshtml" model="chapter" />
+                        }
+                    </ul>
+                </details>
+            </li>
+        }
+    </ul>
+
+    <ul class="binder-list binder-loose" data-sortable="chapter">
+        @foreach (var chapter in Model.LooseChapters)
+        {
+            <partial name="/Pages/Binder/_BinderChapter.cshtml" model="chapter" />
+        }
+    </ul>
+</div>

@@ -1,0 +1,12 @@
+@model Chronicle.Web.Services.BinderTree?
+
+@if (Model is not null)
+{
+    <partial name="/Pages/Binder/_BinderTree.cshtml" model="Model" />
+}
+else
+{
+    <div id="app-binder" class="binder">
+        <p class="text-muted small mb-0">Create a book to start building its structure.</p>
+    </div>
+}
