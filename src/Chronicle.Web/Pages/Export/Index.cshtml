@@ -1,0 +1,122 @@
+@page
+@model Chronicle.Web.Pages.Export.IndexModel
+@{
+    ViewData["Title"] = "Export";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Export</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Export manuscript</h1>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to export a manuscript.</div>
+}
+else
+{
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <form method="post" class="row g-4">
+        <div class="col-lg-7">
+            <div class="card mb-4">
+                <div class="card-header">Scope</div>
+                <div class="card-body">
+                    <div class="form-check">
+                        <input class="form-check-input scope-radio" type="radio" asp-for="Scope" value="Book" id="scopeBook" data-target="" />
+                        <label class="form-check-label" for="scopeBook">Whole book</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input scope-radio" type="radio" asp-for="Scope" value="Part" id="scopePart" data-target="partSelect" />
+                        <label class="form-check-label" for="scopePart">Single part</label>
+                    </div>
+                    <div class="ms-4 mb-2">
+                        <select class="form-select" asp-for="PartId" id="partSelect" asp-items="Model.Parts">
+                            <option value="">— choose a part —</option>
+                        </select>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input scope-radio" type="radio" asp-for="Scope" value="Chapter" id="scopeChapter" data-target="chapterSelect" />
+                        <label class="form-check-label" for="scopeChapter">Single chapter</label>
+                    </div>
+                    <div class="ms-4">
+                        <select class="form-select" asp-for="ChapterId" id="chapterSelect" asp-items="Model.Chapters">
+                            <option value="">— choose a chapter —</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Format</div>
+                <div class="card-body">
+                    <div class="row row-cols-2 row-cols-md-4 g-2">
+                        @foreach (var fmt in new[] {
+                            (Chronicle.Web.Services.ExportFormat.Pdf, "PDF", ".pdf"),
+                            (Chronicle.Web.Services.ExportFormat.Epub, "EPUB", ".epub"),
+                            (Chronicle.Web.Services.ExportFormat.Docx, "Word", ".docx"),
+                            (Chronicle.Web.Services.ExportFormat.Markdown, "Markdown", ".zip") })
+                        {
+                            <div class="col">
+                                <input type="radio" class="btn-check" asp-for="Format" value="@fmt.Item1" id="fmt@(fmt.Item1)" autocomplete="off" />
+                                <label class="btn btn-outline-primary w-100" for="fmt@(fmt.Item1)">
+                                    <div class="fw-semibold">@fmt.Item2</div>
+                                    <div class="small text-muted">@fmt.Item3</div>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card mb-4">
+                <div class="card-header">Options</div>
+                <div class="card-body">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" asp-for="IncludeSynopsis" role="switch" id="incSynopsis" />
+                        <label class="form-check-label" for="incSynopsis">Include synopses</label>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" asp-for="IncludeNotes" role="switch" id="incNotes" />
+                        <label class="form-check-label" for="incNotes">Include notes</label>
+                    </div>
+
+                    <label class="form-label" asp-for="HeadingStyle">Heading style</label>
+                    <select class="form-select" asp-for="HeadingStyle">
+                        <option value="ChapterAndScene">Chapter and scene headings</option>
+                        <option value="ChapterOnly">Chapter headings only (scene breaks)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100">
+                Download export
+            </button>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            function sync() {
+                var checked = document.querySelector('.scope-radio:checked');
+                var target = checked ? checked.getAttribute('data-target') : '';
+                ['partSelect', 'chapterSelect'].forEach(function (id) {
+                    var el = document.getElementById(id);
+                    if (el) { el.disabled = (id !== target); }
+                });
+            }
+            document.querySelectorAll('.scope-radio').forEach(function (r) {
+                r.addEventListener('change', sync);
+            });
+            sync();
+        })();
+    </script>
+}
