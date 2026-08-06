@@ -11,8 +11,7 @@ public class DatabaseOptions
 {
     public const string SectionName = "Database";
 
-    // Sqlite migrations still live in the web project; Phase 3 moves them to Chronicle.Migrations.Sqlite.
-    public const string SqliteMigrationsAssembly = "Chronicle.Web";
+    public const string SqliteMigrationsAssembly = "Chronicle.Migrations.Sqlite";
     public const string PostgresMigrationsAssembly = "Chronicle.Migrations.Postgres";
     public const string SqlServerMigrationsAssembly = "Chronicle.Migrations.SqlServer";
 

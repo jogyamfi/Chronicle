@@ -19,24 +19,32 @@ public static class DatabaseServiceCollectionExtensions
                 $"Add '{options.ConnectionStringName}' (or 'Chronicle') under ConnectionStrings.");
 
         services.AddDbContext<AppDbContext>(db =>
-        {
-            switch (options.Provider)
-            {
-                case DatabaseProvider.Postgres:
-                    db.UseNpgsql(connectionString,
-                        x => x.MigrationsAssembly(options.MigrationsAssembly));
-                    break;
-                case DatabaseProvider.SqlServer:
-                    db.UseSqlServer(connectionString,
-                        x => x.MigrationsAssembly(options.MigrationsAssembly));
-                    break;
-                default:
-                    db.UseSqlite(connectionString,
-                        x => x.MigrationsAssembly(options.MigrationsAssembly));
-                    break;
-            }
-        });
+            ConfigureProvider(db, options.Provider, connectionString));
 
         return services;
+    }
+
+    /// <summary>
+    /// Applies the provider-specific EF configuration. Shared by runtime registration and
+    /// the design-time factory so both resolve the same provider and migrations assembly.
+    /// </summary>
+    public static void ConfigureProvider(
+        DbContextOptionsBuilder db, DatabaseProvider provider, string connectionString)
+    {
+        switch (provider)
+        {
+            case DatabaseProvider.Postgres:
+                db.UseNpgsql(connectionString,
+                    x => x.MigrationsAssembly(DatabaseOptions.PostgresMigrationsAssembly));
+                break;
+            case DatabaseProvider.SqlServer:
+                db.UseSqlServer(connectionString,
+                    x => x.MigrationsAssembly(DatabaseOptions.SqlServerMigrationsAssembly));
+                break;
+            default:
+                db.UseSqlite(connectionString,
+                    x => x.MigrationsAssembly(DatabaseOptions.SqliteMigrationsAssembly));
+                break;
+        }
     }
 }
