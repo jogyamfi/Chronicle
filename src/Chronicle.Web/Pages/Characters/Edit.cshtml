@@ -1,0 +1,125 @@
+@page
+@model Chronicle.Web.Pages.Characters.EditModel
+@using Chronicle.Web.Models
+@using Chronicle.Web.Services
+@{
+    ViewData["Title"] = Model.Input.Name;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="Index">Characters</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Input.Name</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">@Model.Input.Name</h1>
+    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteCharacterModal">Delete</button>
+</div>
+
+<form method="post" asp-route-id="@Model.CharacterId">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.Name" class="form-label">Name</label>
+            <input asp-for="Input.Name" class="form-control" />
+            <span asp-validation-for="Input.Name" class="text-danger"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Role" class="form-label">Role</label>
+            <select asp-for="Input.Role" asp-items="Html.GetEnumSelectList<CharacterRole>()" class="form-select"></select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.Aliases" class="form-label">Aliases</label>
+            <input asp-for="Input.Aliases" class="form-control" placeholder="Comma-separated" />
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Synopsis" class="form-label">Short synopsis</label>
+            <textarea asp-for="Input.Synopsis" class="form-control" rows="2"></textarea>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Description" class="form-label">Description</label>
+            <textarea asp-for="Input.Description" class="js-easymde" placeholder="Appearance, personality, background&hellip;"></textarea>
+        </div>
+        <div class="col-12">
+            <label asp-for="Input.Arc" class="form-label">Character arc</label>
+            <textarea asp-for="Input.Arc" class="js-easymde" placeholder="How does this character change?"></textarea>
+        </div>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a class="btn btn-outline-secondary" asp-page="Index">Back</a>
+    </div>
+</form>
+
+<div class="modal fade" id="deleteCharacterModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.CharacterId">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5">Delete character</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Delete <strong>@Model.Input.Name</strong>? This also removes their scene links and tags.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Metadata {
+    <div class="mb-4">
+        <h2 class="h6">Tags</h2>
+        @await Component.InvokeAsync("TagEditor", new { type = TagTargetType.Character, entityId = Model.CharacterId, bookId = Model.BookId })
+    </div>
+
+    <div class="mb-4">
+        <h2 class="h6">Appears in</h2>
+        @if (Model.Appearances.Count == 0)
+        {
+            <p class="text-muted small mb-0">Not linked to any scenes yet.</p>
+        }
+        else
+        {
+            <ul class="list-unstyled small mb-0">
+                @foreach (var scene in Model.Appearances)
+                {
+                    <li class="mb-1">
+                        <a asp-page="/Scenes/Edit" asp-route-id="@scene.SceneId">@scene.SceneTitle</a>
+                        <span class="text-muted">— @scene.ChapterTitle</span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+
+    <div class="mb-2">
+        <h2 class="h6">Notes</h2>
+        @await Component.InvokeAsync("Notes", new { entityType = NoteEntityType.Character, entityId = Model.CharacterId })
+    </div>
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/easymde/dist/easymde.min.css" />
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/easymde/dist/easymde.min.js"></script>
+    <script src="~/js/easymde-init.js" asp-append-version="true"></script>
+}

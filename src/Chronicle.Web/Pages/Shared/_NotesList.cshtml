@@ -1,0 +1,26 @@
+@using Chronicle.Web.ViewComponents
+@model NotesPanelModel
+
+@if (Model.Notes.Count == 0)
+{
+    <p class="text-muted small mb-0">No notes yet.</p>
+}
+else
+{
+    <ul class="list-unstyled mb-0">
+        @foreach (var note in Model.Notes)
+        {
+            <li class="border rounded p-2 mb-2">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <markdown content="@note.Content" class="small flex-grow-1"></markdown>
+                    <button type="button" class="btn btn-sm btn-link text-danger p-0"
+                            hx-post="/Notes/Index?handler=Delete"
+                            hx-vals='{"noteId": @note.Id, "entityType": @((int)Model.EntityType), "entityId": @Model.EntityId}'
+                            hx-target="#@Model.ListId" hx-swap="innerHTML"
+                            title="Delete note" aria-label="Delete note">&times;</button>
+                </div>
+                <div class="text-muted small mt-1">@note.CreatedAt.ToLocalTime().ToString("g")</div>
+            </li>
+        }
+    </ul>
+}

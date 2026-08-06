@@ -1,0 +1,72 @@
+@page
+@model Chronicle.Web.Pages.Locations.IndexModel
+@{
+    ViewData["Title"] = "Locations";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Locations</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Locations</h1>
+    @if (Model.BookId is not null)
+    {
+        <a class="btn btn-primary" asp-page="Create"><span class="app-icon">&#43;</span> New location</a>
+    }
+</div>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to manage locations.</div>
+}
+else
+{
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-sm-6 col-md-4">
+            <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Search locations&hellip;" />
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-secondary">Search</button>
+            <a class="btn btn-outline-secondary" asp-page="Index">Clear</a>
+        </div>
+    </form>
+
+    @if (Model.Locations.Count == 0)
+    {
+        <p class="text-muted">No locations found.</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+            @foreach (var location in Model.Locations)
+            {
+                <div class="col">
+                    <div class="card h-100">
+                        @if (!string.IsNullOrEmpty(location.ImagePath))
+                        {
+                            <img src="@location.ImagePath" alt="@location.Name" class="card-img-top entity-image" />
+                        }
+                        <div class="card-body">
+                            <h2 class="h5 mb-1">
+                                <a class="text-decoration-none" asp-page="Edit" asp-route-id="@location.Id">@location.Name</a>
+                            </h2>
+                            <span class="text-muted small">Appears in @location.SceneCount scene(s)</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

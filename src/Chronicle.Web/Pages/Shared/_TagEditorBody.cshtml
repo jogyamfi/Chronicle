@@ -1,0 +1,43 @@
+@using Chronicle.Web.ViewComponents
+@model TagEditorModel
+
+<div class="d-flex flex-wrap gap-1 mb-2">
+    @if (Model.Applied.Count == 0)
+    {
+        <span class="text-muted small">No tags.</span>
+    }
+    else
+    {
+        @foreach (var tag in Model.Applied)
+        {
+            <span class="tag-chip" style="background-color: @(tag.Color ?? "#6c757d")">
+                @tag.Name
+                <a href="#" class="tag-remove" title="Remove tag" aria-label="Remove tag"
+                   hx-post="/Tags/Assign?handler=Remove"
+                   hx-vals='{"type": @((int)Model.Type), "entityId": @Model.EntityId, "bookId": @Model.BookId, "tagId": @tag.Id}'
+                   hx-target="#@Model.ContainerId" hx-swap="innerHTML">&times;</a>
+            </span>
+        }
+    }
+</div>
+
+@if (Model.Available.Count > 0)
+{
+    <form class="d-flex gap-2" hx-post="/Tags/Assign?handler=Add" hx-target="#@Model.ContainerId" hx-swap="innerHTML">
+        <input type="hidden" name="type" value="@((int)Model.Type)" />
+        <input type="hidden" name="entityId" value="@Model.EntityId" />
+        <input type="hidden" name="bookId" value="@Model.BookId" />
+        <select name="tagId" class="form-select form-select-sm" required>
+            <option value="">Add a tag&hellip;</option>
+            @foreach (var tag in Model.Available)
+            {
+                <option value="@tag.Id">@tag.Name</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary flex-shrink-0">Add</button>
+    </form>
+}
+else
+{
+    <a class="small" asp-page="/Tags/Index">Manage tags&hellip;</a>
+}

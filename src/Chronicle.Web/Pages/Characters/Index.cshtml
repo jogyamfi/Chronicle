@@ -1,0 +1,89 @@
+@page
+@model Chronicle.Web.Pages.Characters.IndexModel
+@using Chronicle.Web.Models
+@{
+    ViewData["Title"] = "Characters";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Characters</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h3 mb-0">Characters</h1>
+    @if (Model.BookId is not null)
+    {
+        <a class="btn btn-primary" asp-page="Create"><span class="app-icon">&#43;</span> New character</a>
+    }
+</div>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to manage characters.</div>
+}
+else
+{
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-sm-6 col-md-4">
+            <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Search name or alias&hellip;" />
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <select name="role" class="form-select">
+                <option value="">All roles</option>
+                @foreach (var role in Enum.GetValues<CharacterRole>())
+                {
+                    <option value="@role" selected="@(Model.Role == role)">@role</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-outline-secondary">Filter</button>
+            <a class="btn btn-outline-secondary" asp-page="Index">Clear</a>
+        </div>
+    </form>
+
+    @if (Model.Characters.Count == 0)
+    {
+        <p class="text-muted">No characters found.</p>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+            @foreach (var character in Model.Characters)
+            {
+                <div class="col">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <h2 class="h5 mb-1">
+                                    <a class="text-decoration-none" asp-page="Edit" asp-route-id="@character.Id">@character.Name</a>
+                                </h2>
+                                <span class="badge text-bg-secondary">@character.Role</span>
+                            </div>
+                            @if (!string.IsNullOrEmpty(character.Aliases))
+                            {
+                                <p class="text-secondary small mb-1">a.k.a. @character.Aliases</p>
+                            }
+                            @if (!string.IsNullOrEmpty(character.Synopsis))
+                            {
+                                <p class="small mb-2">@character.Synopsis</p>
+                            }
+                            <span class="text-muted small">Appears in @character.SceneCount scene(s)</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+}

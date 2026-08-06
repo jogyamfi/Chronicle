@@ -1,0 +1,39 @@
+@using Chronicle.Web.ViewComponents
+@model SceneLinksModel
+
+<div class="d-flex flex-wrap gap-1 mb-2">
+    @if (Model.Linked.Count == 0)
+    {
+        <span class="text-muted small">None linked.</span>
+    }
+    else
+    {
+        @foreach (var link in Model.Linked)
+        {
+            <span class="link-chip">
+                @link.Name
+                <a href="#" class="link-remove" title="Remove" aria-label="Remove"
+                   hx-post="/Scenes/Links?handler=Remove"
+                   hx-vals='{"kind": @((int)Model.Kind), "sceneId": @Model.SceneId, "bookId": @Model.BookId, "targetId": @link.Id}'
+                   hx-target="#@Model.ContainerId" hx-swap="innerHTML">&times;</a>
+            </span>
+        }
+    }
+</div>
+
+@if (Model.Available.Count > 0)
+{
+    <form class="d-flex gap-2" hx-post="/Scenes/Links?handler=Add" hx-target="#@Model.ContainerId" hx-swap="innerHTML">
+        <input type="hidden" name="kind" value="@((int)Model.Kind)" />
+        <input type="hidden" name="sceneId" value="@Model.SceneId" />
+        <input type="hidden" name="bookId" value="@Model.BookId" />
+        <select name="targetId" class="form-select form-select-sm" required>
+            <option value="">@Model.AddPlaceholder</option>
+            @foreach (var option in Model.Available)
+            {
+                <option value="@option.Id">@option.Name</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-primary flex-shrink-0">Add</button>
+    </form>
+}

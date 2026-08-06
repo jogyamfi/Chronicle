@@ -1,0 +1,96 @@
+@page
+@model Chronicle.Web.Pages.PlotThreads.OverviewModel
+@{
+    ViewData["Title"] = Model.Input.Name;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="Index">Plot threads</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Input.Name</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header fw-semibold">Thread details</div>
+            <div class="card-body">
+                <form method="post" asp-page-handler="Save" asp-route-id="@Model.ThreadId">
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Name" class="form-label">Name</label>
+                        <input asp-for="Input.Name" class="form-control" />
+                        <span asp-validation-for="Input.Name" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Color" class="form-label">Color</label>
+                        <input asp-for="Input.Color" type="color" class="form-control form-control-color" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Input.Description" class="form-label">Description</label>
+                        <textarea asp-for="Input.Description" class="form-control" rows="4"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header fw-semibold">Scenes in this thread (@Model.LinkedScenes.Count)</div>
+            <div class="card-body">
+                @if (Model.UnlinkedScenes.Count > 0)
+                {
+                    <form method="post" asp-page-handler="Link" asp-route-id="@Model.ThreadId" class="d-flex gap-2 mb-3">
+                        <select name="sceneId" class="form-select form-select-sm" required>
+                            <option value="">Add a scene to this thread&hellip;</option>
+                            @foreach (var option in Model.UnlinkedScenes)
+                            {
+                                <option value="@option.Value">@option.Text</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary flex-shrink-0">Link</button>
+                    </form>
+                }
+
+                @if (Model.LinkedScenes.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No scenes linked yet.</p>
+                }
+                else
+                {
+                    <ol class="list-group list-group-numbered">
+                        @foreach (var scene in Model.LinkedScenes)
+                        {
+                            <li class="list-group-item d-flex align-items-center justify-content-between gap-2">
+                                <span class="min-w-0">
+                                    <a asp-page="/Scenes/Edit" asp-route-id="@scene.SceneId">@scene.SceneTitle</a>
+                                    <span class="text-muted small">— @scene.ChapterTitle</span>
+                                </span>
+                                <form method="post" asp-page-handler="Unlink" asp-route-id="@Model.ThreadId" class="flex-shrink-0">
+                                    <input type="hidden" name="sceneId" value="@scene.SceneId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                                </form>
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,97 @@
+@page
+@model Chronicle.Web.Pages.PlotThreads.IndexModel
+@{
+    ViewData["Title"] = "Plot threads";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Plot threads</li>
+    </ol>
+</nav>
+
+@if (TempData["Flash"] is string flash)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        @flash
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<h1 class="h3 mb-3">Plot threads</h1>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to manage plot threads.</div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header fw-semibold">Add plot thread</div>
+                <div class="card-body">
+                    <form method="post" asp-page-handler="Create">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Name" class="form-label">Name</label>
+                            <input asp-for="Input.Name" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Input.Name" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Color" class="form-label">Color</label>
+                            <input asp-for="Input.Color" type="color" class="form-control form-control-color" value="#0d6efd" />
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Description" class="form-label">Description</label>
+                            <textarea asp-for="Input.Description" class="form-control" rows="3"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Add thread</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            @if (Model.Threads.Count == 0)
+            {
+                <p class="text-muted">No plot threads yet.</p>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var thread in Model.Threads)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex align-items-center justify-content-between gap-2">
+                                <div class="min-w-0">
+                                    <a class="fw-semibold text-decoration-none" asp-page="Overview" asp-route-id="@thread.Id">
+                                        <span class="plot-swatch me-1" style="background-color: @(thread.Color ?? "#0d6efd")"></span>
+                                        @thread.Name
+                                    </a>
+                                    <span class="badge text-bg-secondary ms-1">@thread.SceneCount scenes</span>
+                                    @if (!string.IsNullOrEmpty(thread.Description))
+                                    {
+                                        <p class="text-secondary small mb-0 mt-1">@thread.Description</p>
+                                    }
+                                </div>
+                                <div class="d-flex gap-2 flex-shrink-0">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-page="Overview" asp-route-id="@thread.Id">Open</a>
+                                    <form method="post" asp-page-handler="Delete" asp-route-id="@thread.Id"
+                                          onsubmit="return confirm('Delete this plot thread?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

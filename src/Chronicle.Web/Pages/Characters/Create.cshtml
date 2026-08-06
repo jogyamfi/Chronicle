@@ -1,0 +1,55 @@
+@page
+@model Chronicle.Web.Pages.Characters.CreateModel
+@using Chronicle.Web.Models
+@{
+    ViewData["Title"] = "New character";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item"><a asp-page="Index">Characters</a></li>
+        <li class="breadcrumb-item active" aria-current="page">New</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">New character</h1>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to add characters.</div>
+}
+else
+{
+    <div class="row">
+        <div class="col-lg-7">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="Input.Name" class="form-label">Name</label>
+                    <input asp-for="Input.Name" class="form-control" autocomplete="off" />
+                    <span asp-validation-for="Input.Name" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.Aliases" class="form-label">Aliases</label>
+                    <input asp-for="Input.Aliases" class="form-control" placeholder="Comma-separated" />
+                    <span asp-validation-for="Input.Aliases" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.Role" class="form-label">Role</label>
+                    <select asp-for="Input.Role" asp-items="Html.GetEnumSelectList<CharacterRole>()" class="form-select"></select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.Synopsis" class="form-label">Short synopsis</label>
+                    <textarea asp-for="Input.Synopsis" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Create</button>
+                <a class="btn btn-outline-secondary" asp-page="Index">Cancel</a>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,22 @@
+@using Chronicle.Web.ViewComponents
+@model NotesPanelModel
+
+<div class="notes-panel">
+    <form method="post" asp-page="/Notes/Index" asp-page-handler="Add"
+          hx-post="/Notes/Index?handler=Add"
+          hx-target="#@Model.ListId" hx-swap="innerHTML"
+          hx-on::after-request="if(event.detail.successful) this.reset()"
+          class="mb-3">
+        <input type="hidden" name="entityType" value="@((int)Model.EntityType)" />
+        <input type="hidden" name="entityId" value="@Model.EntityId" />
+        <div class="mb-2">
+            <textarea name="content" class="form-control form-control-sm" rows="2"
+                      placeholder="Add a note (Markdown supported)&hellip;" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">Add note</button>
+    </form>
+
+    <div id="@Model.ListId">
+        <partial name="_NotesList" model="Model" />
+    </div>
+</div>
