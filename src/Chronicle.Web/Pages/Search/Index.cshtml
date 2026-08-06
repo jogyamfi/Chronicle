@@ -1,0 +1,156 @@
+@page
+@using Chronicle.Web.Models
+@using Chronicle.Web.Services
+@model Chronicle.Web.Pages.Search.IndexModel
+@{
+    ViewData["Title"] = "Search";
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-page="/Index">@Model.BookTitle</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Search</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Search</h1>
+
+@if (Model.BookId is null)
+{
+    <div class="alert alert-info">Create a book first to search its manuscript.</div>
+    return;
+}
+
+<form method="get" class="mb-4">
+    <div class="input-group">
+        <input type="search" name="q" value="@Model.Query" class="form-control form-control-lg"
+               placeholder="Search scenes, characters and notes&hellip;" autocomplete="off" autofocus />
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+@if (Model.Results is { } results)
+{
+    <div class="mb-2 text-muted small">
+        @results.TotalCount result@(results.TotalCount == 1 ? "" : "s") for &ldquo;@results.Query&rdquo;
+    </div>
+
+    @if (results.TotalCount == 0)
+    {
+        <div class="alert alert-secondary">No matches found.</div>
+    }
+
+    @if (results.Scenes.Count > 0)
+    {
+        <h2 class="h5 mt-4">Scenes <span class="badge text-bg-secondary">@results.Scenes.Count</span></h2>
+        <div class="list-group mb-3">
+            @foreach (var scene in results.Scenes)
+            {
+                <a class="list-group-item list-group-item-action" asp-page="/Scenes/Edit" asp-route-id="@scene.SceneId">
+                    <div class="d-flex justify-content-between">
+                        <span class="fw-semibold">@Html.Raw(scene.SceneTitleHtml)</span>
+                        <span class="text-muted small">@scene.ChapterTitle</span>
+                    </div>
+                    @if (scene.HasSnippet)
+                    {
+                        <div class="search-snippet text-muted small">@Html.Raw(scene.SnippetHtml)</div>
+                    }
+                </a>
+            }
+        </div>
+    }
+
+    @if (results.Characters.Count > 0)
+    {
+        <h2 class="h5 mt-4">Characters <span class="badge text-bg-secondary">@results.Characters.Count</span></h2>
+        <div class="list-group mb-3">
+            @foreach (var character in results.Characters)
+            {
+                <a class="list-group-item list-group-item-action d-flex justify-content-between"
+                   asp-page="/Characters/Edit" asp-route-id="@character.CharacterId">
+                    <span class="fw-semibold">@character.Name</span>
+                    <span class="text-muted small">@character.RoleLabel</span>
+                </a>
+            }
+        </div>
+    }
+
+    @if (results.Notes.Count > 0)
+    {
+        <h2 class="h5 mt-4">Notes <span class="badge text-bg-secondary">@results.Notes.Count</span></h2>
+        <div class="list-group mb-3">
+            @foreach (var note in results.Notes)
+            {
+                <div class="list-group-item">
+                    <div class="text-muted small mb-1">@note.EntityLabel</div>
+                    <div class="search-snippet small">@Html.Raw(note.SnippetHtml)</div>
+                </div>
+            }
+        </div>
+    }
+}
+
+<hr class="my-4" />
+
+<h2 class="h5 mb-3">Filter scenes</h2>
+<form method="get" class="row g-2 align-items-end mb-3">
+    <input type="hidden" name="q" value="@Model.Query" />
+    <div class="col-sm-4">
+        <label class="form-label small mb-1">Tag</label>
+        <select name="tag" class="form-select form-select-sm">
+            <option value="">Any tag</option>
+            @foreach (var tag in Model.Tags)
+            {
+                <option value="@tag.Id" selected="@(Model.TagId == tag.Id)">@tag.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label class="form-label small mb-1">Status</label>
+        <select name="status" class="form-select form-select-sm">
+            <option value="">Any status</option>
+            @foreach (var status in Enum.GetValues<SceneStatus>())
+            {
+                <option value="@((int)status)" selected="@(Model.Status == status)">@StatusDisplay.Label(status)</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-3">
+        <label class="form-label small mb-1">Plot thread</label>
+        <select name="thread" class="form-select form-select-sm">
+            <option value="">Any thread</option>
+            @foreach (var thread in Model.Threads)
+            {
+                <option value="@thread.Id" selected="@(Model.ThreadId == thread.Id)">@thread.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-sm-2">
+        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Apply</button>
+    </div>
+</form>
+
+@if (Model.HasFilters)
+{
+    <div class="mb-2 text-muted small">@Model.FilteredScenes.Count matching scene@(Model.FilteredScenes.Count == 1 ? "" : "s")</div>
+    @if (Model.FilteredScenes.Count == 0)
+    {
+        <div class="alert alert-secondary">No scenes match the selected filters.</div>
+    }
+    else
+    {
+        <div class="list-group">
+            @foreach (var scene in Model.FilteredScenes)
+            {
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"
+                   asp-page="/Scenes/Edit" asp-route-id="@scene.SceneId">
+                    <span>
+                        <span class="fw-semibold">@scene.Title</span>
+                        <span class="text-muted small ms-2">@scene.ChapterTitle</span>
+                    </span>
+                    <span class="badge @StatusDisplay.BadgeClass(scene.Status)">@StatusDisplay.Label(scene.Status)</span>
+                </a>
+            }
+        </div>
+    }
+}
