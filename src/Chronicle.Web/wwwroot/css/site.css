@@ -1,0 +1,464 @@
+:root {
+  --app-navbar-height: 3.5rem;
+  --app-sidebar-width: 16rem;
+  --app-metadata-width: 20rem;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+}
+
+.app-icon {
+  line-height: 1;
+}
+
+/* ---------- App shell layout ---------- */
+.app-shell {
+  display: flex;
+  align-items: stretch;
+  min-height: calc(100vh - var(--app-navbar-height));
+}
+
+.app-sidebar,
+.app-metadata {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  background-color: var(--bs-body-bg);
+  overflow-y: auto;
+}
+
+.app-sidebar {
+  width: var(--app-sidebar-width);
+  border-right: 1px solid var(--bs-border-color);
+}
+
+.app-metadata {
+  width: var(--app-metadata-width);
+  border-left: 1px solid var(--bs-border-color);
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1.25rem 1.5rem;
+  overflow-x: auto;
+}
+
+.app-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.65rem 0.9rem;
+  border-bottom: 1px solid var(--bs-border-color);
+  background-color: var(--bs-tertiary-bg);
+}
+
+.app-panel-body {
+  padding: 0.9rem;
+  flex: 1 1 auto;
+}
+
+/* Collapsed states toggled via JS */
+.app-sidebar.app-panel-collapsed,
+.app-metadata.app-panel-collapsed {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .app-sidebar,
+  .app-metadata {
+    width: 100%;
+    max-height: 40vh;
+    border: 0;
+    border-bottom: 1px solid var(--bs-border-color);
+  }
+}
+
+/* ---------- Theme toggle icon swap ---------- */
+[data-bs-theme="light"] .theme-icon-dark,
+[data-bs-theme="dark"] .theme-icon-light {
+  display: none;
+}
+
+/* ---------- Rendered Markdown ---------- */
+.markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.markdown-body pre {
+  padding: 0.75rem 1rem;
+  background-color: var(--bs-tertiary-bg);
+  border-radius: 0.375rem;
+  overflow-x: auto;
+}
+
+.markdown-body code {
+  background-color: var(--bs-tertiary-bg);
+  padding: 0.1rem 0.3rem;
+  border-radius: 0.25rem;
+}
+
+.markdown-body pre code {
+  padding: 0;
+  background-color: transparent;
+}
+
+.markdown-body blockquote {
+  border-left: 0.25rem solid var(--bs-border-color);
+  padding-left: 1rem;
+  color: var(--bs-secondary-color);
+}
+
+.markdown-body table {
+  width: auto;
+  border-collapse: collapse;
+}
+
+.markdown-body table th,
+.markdown-body table td {
+  border: 1px solid var(--bs-border-color);
+  padding: 0.35rem 0.6rem;
+}
+
+/* ---------- Book covers ---------- */
+.book-cover {
+  object-fit: cover;
+  width: 100%;
+  min-height: 8rem;
+}
+
+.book-cover-placeholder {
+  background-color: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+}
+
+.book-cover-preview {
+  max-width: 12rem;
+  max-height: 16rem;
+  object-fit: cover;
+}
+
+/* ---------- Binder tree ---------- */
+.binder-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.binder-list .binder-list {
+  padding-left: 0.85rem;
+  border-left: 1px solid var(--bs-border-color);
+  margin-left: 0.35rem;
+}
+
+.binder-node {
+  margin: 0.05rem 0;
+}
+
+.binder-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.25rem;
+  border-radius: 0.25rem;
+}
+
+.binder-summary:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+details > summary.binder-summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+details > summary.binder-summary::-webkit-details-marker {
+  display: none;
+}
+
+details.binder-part > summary.binder-summary::before,
+details.binder-chapter > summary.binder-summary::before {
+  content: "\25BC";
+  font-size: 0.6rem;
+  color: var(--bs-secondary-color);
+  transition: transform 0.15s ease;
+}
+
+details:not([open]).binder-part > summary.binder-summary::before,
+details:not([open]).binder-chapter > summary.binder-summary::before {
+  transform: rotate(-90deg);
+  display: inline-block;
+}
+
+.binder-handle {
+  cursor: grab;
+  color: var(--bs-secondary-color);
+  font-size: 0.7rem;
+  line-height: 1;
+  user-select: none;
+}
+
+.binder-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-decoration: none;
+  color: var(--bs-body-color);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.binder-label:hover {
+  text-decoration: underline;
+}
+
+.binder-badge {
+  font-size: 0.6rem;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.binder-words {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.binder-add {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+}
+
+.binder-scene .binder-summary {
+  padding-left: 0.6rem;
+}
+
+.sortable-ghost {
+  opacity: 0.5;
+}
+
+/* ---------- Scene editor ---------- */
+.scene-statusbar {
+  font-size: 0.9rem;
+}
+
+.scene-wordcount {
+  font-variant-numeric: tabular-nums;
+}
+
+.scene-editor .EasyMDEContainer .CodeMirror {
+  background-color: var(--bs-body-bg);
+  color: var(--bs-body-color);
+  border-color: var(--bs-border-color);
+}
+
+.scene-editor .editor-toolbar {
+  border-color: var(--bs-border-color);
+}
+
+.scene-editor .editor-toolbar button {
+  color: var(--bs-body-color);
+}
+
+.scene-editor .editor-toolbar button.active,
+.scene-editor .editor-toolbar button:hover {
+  background-color: var(--bs-tertiary-bg);
+  border-color: var(--bs-border-color);
+}
+
+.scene-editor .CodeMirror-cursor {
+  border-left-color: var(--bs-body-color);
+}
+
+/* ---------- Tags & metadata chips ---------- */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.tag-chip .tag-remove {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.tag-chip .tag-remove:hover {
+  color: #fff;
+}
+
+.link-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+  background-color: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+}
+
+.link-chip .link-remove {
+  color: var(--bs-secondary-color);
+  text-decoration: none;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.link-chip .link-remove:hover {
+  color: var(--bs-danger);
+}
+
+.plot-swatch {
+  display: inline-block;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 0.2rem;
+  vertical-align: middle;
+}
+
+.entity-image {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 0.375rem;
+}
+
+/* ---------- Snapshot diff ---------- */
+.snapshot-preview {
+  max-width: 46rem;
+}
+
+.diff-table {
+  table-layout: fixed;
+  font-family: var(--bs-font-monospace);
+  font-size: 0.8rem;
+}
+
+.diff-table td.diff-line {
+  white-space: pre-wrap;
+  word-break: break-word;
+  vertical-align: top;
+}
+
+.diff-gutter {
+  width: 3rem;
+  text-align: right;
+  color: var(--bs-secondary-color);
+  user-select: none;
+}
+
+.diff-inserted {
+  background-color: rgba(25, 135, 84, 0.18);
+}
+
+.diff-deleted {
+  background-color: rgba(220, 53, 69, 0.18);
+}
+
+.diff-modified {
+  background-color: rgba(255, 193, 7, 0.22);
+}
+
+.diff-imaginary {
+  background-color: var(--bs-tertiary-bg);
+}
+
+/* ---------- HTMX global loading indicator ---------- */
+.app-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 1080;
+  background: linear-gradient(90deg, transparent, var(--bs-primary), transparent);
+  background-size: 40% 100%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity 0.15s ease-in;
+  pointer-events: none;
+}
+
+.app-progress.active {
+  opacity: 1;
+  animation: app-progress-slide 1s linear infinite;
+}
+
+@keyframes app-progress-slide {
+  0% { background-position: -40% 0; }
+  100% { background-position: 140% 0; }
+}
+
+/* ---------- Statistics ---------- */
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* ---------- Visual timeline ---------- */
+.story-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: relative;
+}
+
+.story-timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.35rem;
+  bottom: 0.35rem;
+  left: 0.5rem;
+  width: 2px;
+  background-color: var(--bs-border-color);
+}
+
+.story-timeline-item {
+  position: relative;
+  padding-left: 2rem;
+  padding-bottom: 1.25rem;
+}
+
+.story-timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.story-timeline-marker {
+  position: absolute;
+  left: 0.125rem;
+  top: 0.3rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  background-color: var(--bs-primary);
+  border: 2px solid var(--bs-body-bg);
+}
+
+.story-timeline-content {
+  background-color: var(--bs-tertiary-bg);
+  border-radius: 0.375rem;
+  padding: 0.75rem 1rem;
+}
+

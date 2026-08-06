@@ -1,0 +1,157 @@
+﻿@using Chronicle.Web.Data
+@using Microsoft.EntityFrameworkCore
+@inject AppDbContext Db
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+@{
+    var requestToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+    var books = await Db.Books.OrderBy(b => b.Title).Select(b => new { b.Id, b.Title }).ToListAsync();
+    var currentBookId = Context.Request.Cookies["CurrentBookId"];
+    var currentBook = books.FirstOrDefault(b => b.Id.ToString() == currentBookId) ?? books.FirstOrDefault();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="@requestToken" />
+    <title>@ViewData["Title"] - Chronicle</title>
+    <script>
+        // Apply theme before first paint to avoid a flash of the wrong color mode.
+        (function () {
+            var theme = localStorage.getItem('chronicle-theme') || 'light';
+            document.documentElement.setAttribute('data-bs-theme', theme);
+        })();
+    </script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Chronicle.Web.styles.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div id="app-progress" class="app-progress" aria-hidden="true"></div>
+    <header>
+        <nav class="navbar navbar-expand-md bg-body-tertiary border-bottom app-navbar">
+            <div class="container-fluid">
+                <button class="btn btn-outline-secondary btn-sm me-2 d-none d-md-inline-flex" type="button"
+                        id="toggleSidebar" title="Toggle binder" aria-label="Toggle binder">
+                    <span class="app-icon">&#9776;</span>
+                </button>
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" asp-page="/Index">
+                    <span class="app-icon">&#128214;</span> Chronicle
+                </a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#navbarMain" aria-controls="navbarMain"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="navbarMain">
+                    <div class="dropdown me-md-3 my-2 my-md-0">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            @(currentBook?.Title ?? "No book selected")
+                        </button>
+                        <ul class="dropdown-menu">
+                            @if (books.Count == 0)
+                            {
+                                <li><span class="dropdown-item-text text-muted">No books yet</span></li>
+                            }
+                            else
+                            {
+                                @foreach (var book in books)
+                                {
+                                    <li>
+                                        <a class="dropdown-item @(currentBook?.Id == book.Id ? "active" : null)"
+                                           asp-page="/Index" asp-route-bookId="@book.Id">@book.Title</a>
+                                    </li>
+                                }
+                            }
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" asp-page="/Books/Index">Manage books&hellip;</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="dropdown me-md-3 my-2 my-md-0">
+                        <button class="btn btn-outline-secondary dropdown-toggle" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">Elements</button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-page="/Characters/Index">Characters</a></li>
+                            <li><a class="dropdown-item" asp-page="/Locations/Index">Locations</a></li>
+                            <li><a class="dropdown-item" asp-page="/PlotThreads/Index">Plot threads</a></li>
+                            <li><a class="dropdown-item" asp-page="/Tags/Index">Tags</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" asp-page="/Timeline/Index">Timeline</a></li>
+                            <li><a class="dropdown-item" asp-page="/Stats/Index">Statistics</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" asp-page="/Export/Index">Export</a></li>
+                        </ul>
+                    </div>
+
+                    <form class="d-flex flex-grow-1 me-md-3 my-2 my-md-0" role="search"
+                          asp-page="/Search/Index" method="get">
+                        <input class="form-control" type="search" name="q" placeholder="Search manuscript&hellip;"
+                               aria-label="Search" />
+                    </form>
+
+                    <ul class="navbar-nav ms-auto align-items-md-center">
+                        <li class="nav-item me-md-2">
+                            <button class="btn btn-outline-secondary btn-sm d-md-none" type="button"
+                                    id="toggleSidebarSm">Binder</button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="btn btn-outline-secondary btn-sm" type="button" id="themeToggle"
+                                    title="Toggle dark mode" aria-label="Toggle dark mode">
+                                <span class="app-icon theme-icon-light">&#9788;</span>
+                                <span class="app-icon theme-icon-dark">&#9790;</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="app-shell">
+        <aside class="app-sidebar" id="appSidebar" aria-label="Binder">
+            <div class="app-panel-header">
+                <span class="fw-semibold">Binder</span>
+            </div>
+            <div class="app-panel-body">
+                @await Component.InvokeAsync("Binder")
+            </div>
+        </aside>
+
+        <main role="main" class="app-main">
+            @RenderBody()
+        </main>
+
+        <aside class="app-metadata @(IsSectionDefined("Metadata") ? "" : "app-panel-collapsed")" id="appMetadata" aria-label="Metadata">
+            <div class="app-panel-header">
+                <span class="fw-semibold">Details</span>
+                <button class="btn btn-sm btn-outline-secondary" type="button" id="toggleMetadata"
+                        title="Toggle details" aria-label="Toggle details">&times;</button>
+            </div>
+            <div class="app-panel-body">
+                @if (IsSectionDefined("Metadata"))
+                {
+                    @await RenderSectionAsync("Metadata", required: false)
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">Metadata for the selected item will appear here.</p>
+                }
+            </div>
+        </aside>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/htmx/dist/htmx.min.js"></script>
+    <script src="~/lib/sortablejs/Sortable.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/binder.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
