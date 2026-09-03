@@ -9,6 +9,15 @@
     var books = await Db.Books.OrderBy(b => b.Title).Select(b => new { b.Id, b.Title }).ToListAsync();
     var currentBookId = await CurrentBookAccessor.GetIdAsync();
     var currentBook = books.FirstOrDefault(b => b.Id == currentBookId) ?? books.FirstOrDefault();
+
+    // Queried fresh (not read off the auth claims) so a Manage-page display-name edit shows up
+    // immediately instead of waiting for the next sign-in to refresh the cookie.
+    var signedInUser = User.Identity?.IsAuthenticated == true
+        ? await Db.Users.AsNoTracking()
+            .Where(u => u.Id.ToString() == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)
+            .Select(u => new { u.DisplayName, u.AvatarUrl })
+            .FirstOrDefaultAsync()
+        : null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -101,13 +110,41 @@
                             <button class="btn btn-outline-secondary btn-sm d-md-none" type="button"
                                     id="toggleSidebarSm">Binder</button>
                         </li>
-                        <li class="nav-item">
+                        <li class="nav-item me-md-2">
                             <button class="btn btn-outline-secondary btn-sm" type="button" id="themeToggle"
                                     title="Toggle dark mode" aria-label="Toggle dark mode">
                                 <span class="app-icon theme-icon-light">&#9788;</span>
                                 <span class="app-icon theme-icon-dark">&#9790;</span>
                             </button>
                         </li>
+                        @if (signedInUser is not null)
+                        {
+                            <li class="nav-item dropdown my-2 my-md-0">
+                                <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button"
+                                        data-bs-toggle="dropdown" aria-expanded="false">
+                                    @if (!string.IsNullOrEmpty(signedInUser.AvatarUrl))
+                                    {
+                                        <img src="@signedInUser.AvatarUrl" alt="" width="20" height="20" class="rounded-circle" />
+                                    }
+                                    <span>@signedInUser.DisplayName</span>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" asp-page="/Account/Manage">Account</a></li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-page="/Account/Logout" method="post">
+                                            <button type="submit" class="dropdown-item">Sign out</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item my-2 my-md-0">
+                                <a class="btn btn-outline-secondary btn-sm" asp-page="/Account/Login">Sign in</a>
+                            </li>
+                        }
                     </ul>
                 </div>
             </div>
@@ -146,6 +183,12 @@
             </div>
         </aside>
     </div>
+
+    <footer class="text-center text-muted small py-2 border-top">
+        <a asp-page="/Privacy" class="text-muted">Privacy</a>
+        &middot;
+        <a asp-page="/Terms" class="text-muted">Terms</a>
+    </footer>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

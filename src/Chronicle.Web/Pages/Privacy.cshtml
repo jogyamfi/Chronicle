@@ -3,6 +3,52 @@
 @{
     ViewData["Title"] = "Privacy Policy";
 }
-<h1>@ViewData["Title"]</h1>
+<div class="mx-auto" style="max-width: 720px;">
+    <h1>@ViewData["Title"]</h1>
+    <p class="text-muted">Last updated: @Model.LastUpdated.ToString("yyyy-MM-dd")</p>
 
-<p>Use this page to detail your site's privacy policy.</p>
+    <p>
+        Chronicle is self-hosted writing software. This page describes what the operator of this
+        particular instance stores about you and why. If you're unsure who operates this instance,
+        ask whoever gave you access to it.
+    </p>
+
+    <h2 class="h5 mt-4">What we store</h2>
+    <ul>
+        <li><strong>Account information</strong>: your display name, email address (if your sign-in
+            provider shares one), and avatar image URL, obtained from the social provider you sign in
+            with (or, for a locally-configured administrator, an email address and password hash).</li>
+        <li><strong>Sign-in identity</strong>: a stable, provider-issued identifier per linked
+            provider (Google, Microsoft, Apple, Facebook, X, LinkedIn), so we can recognise you on
+            your next visit. We never see or store your password with any of these providers.</li>
+        <li><strong>Your manuscripts</strong>: everything you write in Chronicle &mdash; books,
+            chapters, scenes, notes, and related metadata &mdash; belongs to your workspace and is not
+            shared with anyone else unless you explicitly export or share it yourself.</li>
+        <li><strong>Operational logs</strong>: sign-in attempts, account changes, and error logs, kept
+            only to operate and secure the service.</li>
+    </ul>
+
+    <h2 class="h5 mt-4">What we don't do</h2>
+    <ul>
+        <li>No advertising, no ad networks, no analytics or tracking pixels.</li>
+        <li>No selling or sharing your data with third parties.</li>
+        <li>No reading your manuscripts for any purpose other than displaying them back to you.</li>
+    </ul>
+
+    <h2 class="h5 mt-4">Cookies</h2>
+    <p>
+        Chronicle sets a small number of essential cookies: one to keep you signed in, and a couple
+        that remember which book and workspace you were last working in. None are used for
+        advertising or cross-site tracking.
+    </p>
+
+    <h2 class="h5 mt-4">Your data, your control</h2>
+    <p>
+        From <a asp-page="/Account/Manage">your account page</a> you can update your profile, link or
+        unlink a sign-in provider, export all of your books, or permanently delete your account and
+        everything in any workspace you solely own.
+    </p>
+
+    <h2 class="h5 mt-4">Questions</h2>
+    <p>Contact the person or organisation operating this Chronicle instance with any questions.</p>
+</div>

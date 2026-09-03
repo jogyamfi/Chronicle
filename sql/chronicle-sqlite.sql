@@ -530,5 +530,17 @@ VALUES ('20260903175308_RemoveDemoSeed', '8.0.11');
 
 COMMIT;
 
+BEGIN TRANSACTION;
+
+CREATE TABLE "DataProtectionKeys" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_DataProtectionKeys" PRIMARY KEY AUTOINCREMENT,
+    "FriendlyName" TEXT NULL,
+    "Xml" TEXT NULL
+);
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20260903194704_AddDataProtectionKeys', '8.0.11');
+
+COMMIT;
 
 

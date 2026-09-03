@@ -1,15 +1,16 @@
 # Chronicle
 
-Chronicle is a single-user, local-first web application for writing and organizing novels and long-form fiction. It provides a binder-style manuscript structure (Books → Parts → Chapters → Scenes), a distraction-friendly Markdown editor with auto-save, rich metadata (characters, locations, plot threads, tags, notes, timeline), full-text search, revision snapshots, writing statistics, and manuscript export to PDF, EPUB, DOCX, and Markdown.
+Chronicle is a local-first web application for writing and organizing novels and long-form fiction. It provides a binder-style manuscript structure (Books → Parts → Chapters → Scenes), a distraction-friendly Markdown editor with auto-save, rich metadata (characters, locations, plot threads, tags, notes, timeline), full-text search, revision snapshots, writing statistics, and manuscript export to PDF, EPUB, DOCX, and Markdown.
 
-It runs entirely on your machine against a local database (SQLite by default, with optional PostgreSQL or SQL Server) — no accounts, no cloud, no internet required at runtime.
+It runs against a local database (SQLite by default, with optional PostgreSQL or SQL Server). Every book belongs to a workspace, and every workspace has one or more member users; sign-in is via social providers (Google, Microsoft, Apple, Facebook, X, LinkedIn) or a locally-configured administrator credential, and Chronicle never stores a password for a social account.
 
 > New to Chronicle? See the [User Guide](USER_GUIDE.md) for a walkthrough of the features and how to use the site.
 
 ## Tech stack
 
-- ASP.NET Core 8 Razor Pages (single-user, no authentication)
+- ASP.NET Core 8 Razor Pages with cookie authentication and social sign-in (Google, Microsoft, Apple, Facebook, X, LinkedIn)
 - EF Core 8 with a configurable database provider: SQLite (default), PostgreSQL, or SQL Server (per-provider migrations)
+- ASP.NET Core rate limiting on the sign-in/provisioning path; Data Protection keys persisted in the database (survive restarts and redeploys)
 - Markdig (Markdown rendering), EasyMDE (editor)
 - HTMX for partial updates and auto-save
 - Full-text search: SQLite FTS5, PostgreSQL `tsvector`, or a portable LIKE fallback on SQL Server
@@ -44,7 +45,10 @@ By default the app listens on:
 - HTTP: <http://localhost:5000>
 - HTTPS: <https://localhost:7132>
 
-Open the site in your browser, create a Book, and start writing.
+Every page requires signing in, so before you can use the app you need at least one working
+sign-in method — either a social provider or the built-in local admin credential. See
+[Authentication](#authentication) below to configure one. Once signed in, a starter book is
+created automatically in your personal workspace.
 
 ## Configuration
 
@@ -107,6 +111,78 @@ Backup files are named `chronicle-YYYYMMDD-HHMMSS-<trigger>.db`. To restore, sto
 
 > Tip: For extra safety, periodically copy the database file (and the `backups` folder) to external storage.
 
+Auth cookies are encrypted/validated with keys stored in the `DataProtectionKeys` table (see
+[Authentication](#authentication)), so restoring an older backup also restores older keys —
+anyone signed in against a newer backup will be signed out.
+
+### Authentication
+
+Chronicle delegates sign-in to social providers and never stores a password for a social
+account. Configure the `Authentication` section (put real secrets in user-secrets or
+environment variables — never in the committed `appsettings.json`):
+
+```json
+{
+  "Authentication": {
+    "RegistrationMode": "Open",
+    "AllowedEmailDomains": [],
+    "FirstUserBecomesAdmin": true,
+    "Providers": {
+      "Google": { "ClientId": "", "ClientSecret": "" },
+      "Microsoft": { "ClientId": "", "ClientSecret": "" },
+      "Facebook": { "ClientId": "", "ClientSecret": "" },
+      "X": { "ClientId": "", "ClientSecret": "" },
+      "LinkedIn": { "ClientId": "", "ClientSecret": "" }
+    },
+    "Apple": { "ClientId": "", "TeamId": "", "KeyId": "", "PrivateKey": "" },
+    "LocalAdmin": {
+      "Enabled": false,
+      "Email": "admin@localhost",
+      "DisplayName": "Local Admin",
+      "PasswordHash": ""
+    }
+  }
+}
+```
+
+- **Providers** — a provider's sign-in button only appears once its `ClientId` is set, so a
+  dev machine with a single provider configured still boots. Register the app in each
+  provider's developer console to get a client id/secret. Apple additionally needs `TeamId`,
+  `KeyId`, and the contents of the `.p8` private key (`PrivateKey`) — its short-lived
+  client-secret JWT regenerates automatically, but you should rotate the underlying `.p8` key
+  roughly every 6 months.
+- **RegistrationMode** — `Open` (default: first sign-in auto-creates an account), `InviteOnly`,
+  `ApprovalRequired` (new accounts wait for an admin to approve them), or `Closed` (only
+  existing accounts may sign in).
+- **AllowedEmailDomains** — an optional allow-list; when non-empty, a login with no email
+  (X, some Facebook accounts) or a disallowed domain is rejected.
+- **FirstUserBecomesAdmin** — the first account ever created is granted admin rights, which
+  unlocks `/Admin/Users` for approving, disabling, and re-enabling other accounts.
+- **LocalAdmin** — an optional password-based break-glass account, for local development or
+  for admin recovery when no social provider is configured or reachable. Generate the password
+  hash with:
+
+  ```powershell
+  dotnet run --project src/Chronicle.Web -- hash-password
+  ```
+
+  then set `LocalAdmin:Enabled` to `true` and put the hash in `LocalAdmin:PasswordHash` (via
+  user-secrets/environment variables). A password field then appears on the sign-in page.
+
+Every account gets its own personal workspace on first sign-in — all of its books and their
+content live there. From `/Account/Manage`, a signed-in user can rename their profile,
+link/unlink additional providers (never the last one), export all of their books, or
+permanently delete their account and everything in a workspace they solely own.
+
+### Limits and rate limiting
+
+Public sign-up is an abuse surface, so two mitigations are on by default:
+
+- `WorkspaceLimits:MaxBooksPerWorkspace` (default `200`) caps how many books a single
+  workspace can hold.
+- `/Account/*` (sign-in, OAuth callback, provisioning) is rate-limited to 10 requests per
+  minute per IP address; requests over that return `429 Too Many Requests`.
+
 ## Database providers
 
 Chronicle keeps one migrations project per provider under `src/`:
@@ -142,6 +218,12 @@ below).
 | PostgreSQL | Migrations + SQL script generated (not runtime-verified here) | `tsvector` + GIN (`ts_headline`) | Use `pg_dump` |
 | SQL Server | SQL script verified; EF migration needs cascade edits | Portable LIKE fallback | Use `BACKUP DATABASE` |
 
+> **Recommended provider for multi-user deployments:** SQLite is fine for single-user/desktop
+> use and local development (WAL mode and an explicit busy timeout are enabled automatically),
+> but a single-file, single-writer database is a poor fit for multiple concurrent authors.
+> **Use PostgreSQL** for any deployment where more than one person will be signed in and
+> writing at the same time.
+
 > **SQL Server cascade note:** the EF model uses cascade-delete relationships that form
 > multiple cascade paths to the same table, which SQL Server rejects (error 1785), so the
 > generated EF `InitialCreate` migration does not apply cleanly. The checked-in
@@ -159,18 +241,21 @@ Chronicle.sln
 documentation/                       Implementation plan and product prompt
 src/Chronicle.Web/
   Data/                              AppDbContext + design-time factory
-  Models/                            Entity classes
+  Models/                            Entity classes (Book/Chapter/Scene/... plus User, Workspace, WorkspaceMember, Invitation)
   Pages/                             Razor Pages (Books, Binder, Scenes, Search, Export, ...)
-  Services/                          Domain services (search, snapshots, stats, export, backups, ...)
-  Configuration/                     Database provider options & registration
+    Account/                        Sign-in (social + local admin), profile, linked providers, delete account
+    Admin/Users/                    Approve/disable/re-enable accounts (admin-only)
+  Services/                          Domain services (search, snapshots, stats, export, backups, provisioning, ...)
+  Configuration/                     Database, authentication, and workspace-limit options & registration
   TagHelpers/                        Markdown tag helper
   ViewComponents/                    Binder, notes, tag editor, scene links
   wwwroot/                           Static assets (css, js, client libraries, uploads)
 src/Chronicle.Migrations.Sqlite/     EF Core migrations for SQLite
 src/Chronicle.Migrations.Postgres/   EF Core migrations for PostgreSQL
 src/Chronicle.Migrations.SqlServer/  EF Core migrations for SQL Server
+tests/Chronicle.Tests/               xUnit tests (services, authentication, account deletion)
 ```
 
 ## Data & privacy
 
-All content is stored locally in your configured database and the `wwwroot/uploads` folder (cover images). Nothing is sent off your machine.
+Manuscript content is stored locally in your configured database and the `wwwroot/uploads` folder (cover images). Account sign-in delegates to whichever social provider you choose (Chronicle never sees or stores your password there); see the in-app [Privacy](/Privacy) and [Terms](/Terms) pages for what a given instance stores.

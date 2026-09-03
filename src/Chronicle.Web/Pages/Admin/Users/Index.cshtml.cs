@@ -1,5 +1,6 @@
 using Chronicle.Web.Data;
 using Chronicle.Web.Models;
+using Chronicle.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -11,10 +12,14 @@ namespace Chronicle.Web.Pages.Admin.Users;
 public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
+    private readonly ICurrentUserAccessor _currentUser;
+    private readonly ILogger<IndexModel> _logger;
 
-    public IndexModel(AppDbContext db)
+    public IndexModel(AppDbContext db, ICurrentUserAccessor currentUser, ILogger<IndexModel> logger)
     {
         _db = db;
+        _currentUser = currentUser;
+        _logger = logger;
     }
 
     public IReadOnlyList<User> UsersList { get; private set; } = Array.Empty<User>();
@@ -31,6 +36,7 @@ public class IndexModel : PageModel
         {
             user.Status = UserStatus.Active;
             await _db.SaveChangesAsync();
+            _logger.LogInformation("Admin {AdminUserId} approved user {UserId}.", _currentUser.UserId, id);
         }
 
         return RedirectToPage();
@@ -43,6 +49,7 @@ public class IndexModel : PageModel
         {
             user.Status = UserStatus.Disabled;
             await _db.SaveChangesAsync();
+            _logger.LogInformation("Admin {AdminUserId} disabled user {UserId}.", _currentUser.UserId, id);
         }
 
         return RedirectToPage();
@@ -55,6 +62,7 @@ public class IndexModel : PageModel
         {
             user.Status = UserStatus.Active;
             await _db.SaveChangesAsync();
+            _logger.LogInformation("Admin {AdminUserId} re-enabled user {UserId}.", _currentUser.UserId, id);
         }
 
         return RedirectToPage();

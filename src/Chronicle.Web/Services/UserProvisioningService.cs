@@ -20,6 +20,13 @@ public interface IUserProvisioningService
     /// password; this only materialises the account. Bypasses RegistrationMode by design.
     /// </summary>
     Task<User> ResolveOrProvisionLocalAdminAsync(string email, string displayName, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Attaches an additional (Provider, ProviderKey) identity to an already-signed-in User. Never
+    /// re-links a pair that already belongs to a different User — that must go through explicit
+    /// unlink-then-link by the account that currently owns it.
+    /// </summary>
+    Task<LinkProviderResult> LinkProviderAsync(int userId, ExternalLoginInfo info, CancellationToken cancellationToken = default);
 }
 
 public class UserProvisioningService : IUserProvisioningService
@@ -269,10 +276,35 @@ public class UserProvisioningService : IUserProvisioningService
         return user;
     }
 
+    public async Task<LinkProviderResult> LinkProviderAsync(int userId, ExternalLoginInfo info, CancellationToken cancellationToken = default)
+    {
+        var existing = await _db.UserLogins.FirstOrDefaultAsync(
+            l => l.Provider == info.Provider && l.ProviderKey == info.ProviderKey, cancellationToken);
+
+        if (existing is not null)
+        {
+            return existing.UserId == userId ? LinkProviderResult.AlreadyLinkedToYou : LinkProviderResult.AlreadyLinkedToAnotherUser;
+        }
+
+        _db.UserLogins.Add(new UserLogin
+        {
+            UserId = userId,
+            Provider = info.Provider,
+            ProviderKey = info.ProviderKey,
+            ProviderEmail = info.Email,
+            EmailVerified = info.EmailVerified && VerifiedEmailProviders.Contains(info.Provider),
+            LinkedAt = DateTime.UtcNow
+        });
+        await _db.SaveChangesAsync(cancellationToken);
+
+        return LinkProviderResult.Linked;
+    }
+
     // Replaces the old static AppDbContext seed: a first Book so a new workspace's binder isn't
     // empty on first sign-in. WorkspaceId is set explicitly because there is no active workspace
     // accessor yet at this point in the request (the user isn't signed in until provisioning returns).
-    private void AddStarterContent(int workspaceId)    {
+    private void AddStarterContent(int workspaceId)
+    {
         var book = new Book
         {
             WorkspaceId = workspaceId,

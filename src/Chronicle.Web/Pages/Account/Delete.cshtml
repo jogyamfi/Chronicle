@@ -1,0 +1,41 @@
+@page
+@model Chronicle.Web.Pages.Account.DeleteModel
+@{
+    ViewData["Title"] = "Delete account";
+}
+
+<div class="mx-auto" style="max-width: 640px;">
+    <h1 class="mb-3">Delete my account</h1>
+
+    <div class="alert alert-danger">
+        This permanently deletes your account. Any workspace you're the only member of &mdash;
+        including all of its books &mdash; is deleted with it. This can't be undone.
+    </div>
+
+    @if (Model.SoleWorkspaces.Count > 0)
+    {
+        <h2 class="h6">This will delete:</h2>
+        <ul>
+            @foreach (var workspace in Model.SoleWorkspaces)
+            {
+                <li>@workspace.Name (@workspace.BookCount book@(workspace.BookCount == 1 ? "" : "s"))</li>
+            }
+        </ul>
+
+        <a asp-page-handler="Export" class="btn btn-outline-secondary mb-3">Export all books first</a>
+    }
+
+    <form method="post">
+        <div class="form-check mb-3">
+            <input asp-for="ConfirmUnderstand" class="form-check-input" />
+            <label asp-for="ConfirmUnderstand" class="form-check-label">
+                I understand this permanently deletes my account and cannot be undone.
+            </label>
+            <div>
+                <span asp-validation-for="ConfirmUnderstand" class="text-danger small"></span>
+            </div>
+        </div>
+        <a asp-page="/Account/Manage" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" class="btn btn-danger">Delete my account</button>
+    </form>
+</div>

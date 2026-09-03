@@ -1,10 +1,11 @@
 using Chronicle.Web.Models;
 using Chronicle.Web.Services;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chronicle.Web.Data;
 
-public class AppDbContext : DbContext
+public class AppDbContext : DbContext, IDataProtectionKeyContext
 {
     private readonly ICurrentWorkspaceAccessor? _workspaceAccessor;
 
@@ -42,6 +43,11 @@ public class AppDbContext : DbContext
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<WorkspaceMember> WorkspaceMembers => Set<WorkspaceMember>();
     public DbSet<Invitation> Invitations => Set<Invitation>();
+
+    // IDataProtectionKeyContext requires a settable property (not the Set<T>() getter pattern used
+    // above); keys are global, not workspace-scoped, so this is excluded from the query filter loop
+    // the same way User/Workspace/etc. are (it simply doesn't implement IWorkspaceScoped).
+    public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

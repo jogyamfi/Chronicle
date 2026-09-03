@@ -1,0 +1,45 @@
+@page
+@model TermsModel
+@{
+    ViewData["Title"] = "Terms of Service";
+}
+<div class="mx-auto" style="max-width: 720px;">
+    <h1>@ViewData["Title"]</h1>
+    <p class="text-muted">Last updated: @Model.LastUpdated.ToString("yyyy-MM-dd")</p>
+
+    <p>
+        Chronicle is self-hosted writing software provided by the operator of this instance. By
+        using this instance, you agree to the terms below.
+    </p>
+
+    <h2 class="h5 mt-4">Your account</h2>
+    <p>
+        You're responsible for the security of the sign-in provider(s) linked to your account. If you
+        believe your account has been compromised, unlink the affected provider from
+        <a asp-page="/Account/Manage">your account page</a> and contact the operator.
+    </p>
+
+    <h2 class="h5 mt-4">Your content</h2>
+    <p>
+        You retain all rights to what you write in Chronicle. You're solely responsible for the
+        content you create, and for keeping your own backups (via the built-in export tools) in
+        addition to whatever the operator provides.
+    </p>
+
+    <h2 class="h5 mt-4">Acceptable use</h2>
+    <p>
+        Don't use this instance to store or distribute unlawful content, to attempt to access other
+        users' workspaces, or to abuse the service (for example, automated signup, excessive load, or
+        attempts to circumvent rate limits).
+    </p>
+
+    <h2 class="h5 mt-4">Availability and changes</h2>
+    <p>
+        This service is provided on an "as is" basis, without warranty of any kind. The operator may
+        suspend or disable an account that violates these terms, and may change these terms or the
+        service itself at any time.
+    </p>
+
+    <h2 class="h5 mt-4">Questions</h2>
+    <p>Contact the person or organisation operating this Chronicle instance with any questions.</p>
+</div>

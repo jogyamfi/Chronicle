@@ -9,6 +9,9 @@ public class PrivacyModel : PageModel
 {
     private readonly ILogger<PrivacyModel> _logger;
 
+    // Bump this whenever the policy text changes.
+    public DateOnly LastUpdated { get; } = new(2026, 9, 3);
+
     public PrivacyModel(ILogger<PrivacyModel> logger)
     {
         _logger = logger;

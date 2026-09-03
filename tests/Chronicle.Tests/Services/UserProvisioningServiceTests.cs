@@ -161,4 +161,81 @@ public class UserProvisioningServiceTests
         Assert.Equal(2, await reader.UserLogins.CountAsync(l => l.UserId == socialUserId));
         Assert.Equal(1, await reader.WorkspaceMembers.CountAsync(m => m.UserId == socialUserId));
     }
+
+    [Fact]
+    public async Task LinkProviderAsync_AttachesANewProviderToTheSignedInUser()
+    {
+        using var fixture = new SqliteContextFixture();
+        int userId;
+
+        await using (var db = fixture.CreateContext(workspaceId: null, role: null))
+        {
+            var sut = new UserProvisioningService(db, BuildOptions());
+            var info = new ExternalLoginInfo("Google", "key-1", "ada@example.com", true, "Ada", null);
+            var result = Assert.IsType<ProvisioningResult.SignedIn>(await sut.ResolveOrProvisionAsync(info));
+            userId = result.User.Id;
+        }
+
+        await using (var db = fixture.CreateContext(workspaceId: null, role: null))
+        {
+            var sut = new UserProvisioningService(db, BuildOptions());
+            var linkInfo = new ExternalLoginInfo("Microsoft", "key-2", "ada@example.com", true, "Ada", null);
+            var result = await sut.LinkProviderAsync(userId, linkInfo);
+            Assert.Equal(LinkProviderResult.Linked, result);
+        }
+
+        await using var reader = fixture.CreateContext(workspaceId: null, role: null);
+        Assert.Equal(2, await reader.UserLogins.CountAsync(l => l.UserId == userId));
+    }
+
+    [Fact]
+    public async Task LinkProviderAsync_IsIdempotentForTheSameUser()
+    {
+        using var fixture = new SqliteContextFixture();
+        await using var db = fixture.CreateContext(workspaceId: null, role: null);
+        var sut = new UserProvisioningService(db, BuildOptions());
+
+        var info = new ExternalLoginInfo("Google", "key-1", "ada@example.com", true, "Ada", null);
+        var signedIn = Assert.IsType<ProvisioningResult.SignedIn>(await sut.ResolveOrProvisionAsync(info));
+
+        var result = await sut.LinkProviderAsync(signedIn.User.Id, info);
+
+        Assert.Equal(LinkProviderResult.AlreadyLinkedToYou, result);
+    }
+
+    [Fact]
+    public async Task LinkProviderAsync_RefusesToStealAnIdentityAlreadyLinkedToSomeoneElse()
+    {
+        using var fixture = new SqliteContextFixture();
+        int firstUserId;
+
+        await using (var db = fixture.CreateContext(workspaceId: null, role: null))
+        {
+            var sut = new UserProvisioningService(db, BuildOptions());
+            var info = new ExternalLoginInfo("Google", "shared-key", "ada@example.com", true, "Ada", null);
+            firstUserId = (Assert.IsType<ProvisioningResult.SignedIn>(await sut.ResolveOrProvisionAsync(info))).User.Id;
+        }
+
+        int secondUserId;
+        await using (var db = fixture.CreateContext(workspaceId: null, role: null))
+        {
+            var sut = new UserProvisioningService(db, BuildOptions());
+            // Different provider so it creates a second, unrelated account.
+            var info = new ExternalLoginInfo("Microsoft", "other-key", "grace@example.com", true, "Grace", null);
+            secondUserId = (Assert.IsType<ProvisioningResult.SignedIn>(await sut.ResolveOrProvisionAsync(info))).User.Id;
+        }
+
+        await using (var db = fixture.CreateContext(workspaceId: null, role: null))
+        {
+            var sut = new UserProvisioningService(db, BuildOptions());
+            var stealInfo = new ExternalLoginInfo("Google", "shared-key", "ada@example.com", true, "Ada", null);
+            var result = await sut.LinkProviderAsync(secondUserId, stealInfo);
+            Assert.Equal(LinkProviderResult.AlreadyLinkedToAnotherUser, result);
+        }
+
+        await using var reader = fixture.CreateContext(workspaceId: null, role: null);
+        var login = await reader.UserLogins.SingleAsync(l => l.Provider == "Google" && l.ProviderKey == "shared-key");
+        Assert.Equal(firstUserId, login.UserId);
+    }
 }
+

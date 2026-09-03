@@ -1,5 +1,6 @@
 using Chronicle.Web.Data;
 using Chronicle.Web.Services;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chronicle.Web.Configuration;
@@ -59,7 +60,12 @@ public static class DatabaseServiceCollectionExtensions
                     x => x.MigrationsAssembly(DatabaseOptions.SqlServerMigrationsAssembly));
                 break;
             default:
-                db.UseSqlite(connectionString,
+                // Explicit busy timeout (seconds) so a write lock retries instead of throwing
+                // SQLITE_BUSY immediately when a request collides with, e.g., the backup job.
+                var sqliteConnectionString = connectionString.Contains("Timeout", StringComparison.OrdinalIgnoreCase)
+                    ? connectionString
+                    : new SqliteConnectionStringBuilder(connectionString) { DefaultTimeout = 10 }.ConnectionString;
+                db.UseSqlite(sqliteConnectionString,
                     x => x.MigrationsAssembly(DatabaseOptions.SqliteMigrationsAssembly));
                 break;
         }

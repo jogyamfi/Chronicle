@@ -1,8 +1,11 @@
+using Chronicle.Web.Configuration;
 using Chronicle.Web.Data;
 using Chronicle.Web.Models;
 using Chronicle.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Chronicle.Web.Pages.Books;
 
@@ -11,12 +14,15 @@ public class CreateModel : PageModel
     private readonly AppDbContext _db;
     private readonly ICoverImageService _coverImages;
     private readonly ICurrentBookAccessor _currentBook;
+    private readonly WorkspaceLimitsOptions _limits;
 
-    public CreateModel(AppDbContext db, ICoverImageService coverImages, ICurrentBookAccessor currentBook)
+    public CreateModel(
+        AppDbContext db, ICoverImageService coverImages, ICurrentBookAccessor currentBook, IOptions<WorkspaceLimitsOptions> limits)
     {
         _db = db;
         _coverImages = coverImages;
         _currentBook = currentBook;
+        _limits = limits.Value;
     }
 
     [BindProperty]
@@ -33,6 +39,13 @@ public class CreateModel : PageModel
     {
         if (!ModelState.IsValid)
         {
+            return Page();
+        }
+
+        if (await _db.Books.CountAsync() >= _limits.MaxBooksPerWorkspace)
+        {
+            ModelState.AddModelError(string.Empty,
+                $"This workspace has reached its limit of {_limits.MaxBooksPerWorkspace} books.");
             return Page();
         }
 
