@@ -10,11 +10,13 @@ public class CreateModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly ICoverImageService _coverImages;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public CreateModel(AppDbContext db, ICoverImageService coverImages)
+    public CreateModel(AppDbContext db, ICoverImageService coverImages, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _coverImages = coverImages;
+        _currentBook = currentBook;
     }
 
     [BindProperty]
@@ -59,13 +61,7 @@ public class CreateModel : PageModel
         _db.Books.Add(book);
         await _db.SaveChangesAsync();
 
-        Response.Cookies.Append("CurrentBookId", book.Id.ToString(), new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            Expires = DateTimeOffset.UtcNow.AddYears(1),
-        });
+        _currentBook.SetId(book.Id);
 
         TempData["Flash"] = $"Created \u201c{book.Title}\u201d.";
         return RedirectToPage("Index");

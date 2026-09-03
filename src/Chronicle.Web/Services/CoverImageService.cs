@@ -7,7 +7,7 @@ public interface ICoverImageService
     /// <summary>Validates and stores an uploaded cover image, returning the web-relative path.</summary>
     Task<string> SaveAsync(IFormFile file, CancellationToken cancellationToken = default);
 
-    /// <summary>Deletes a previously stored cover image given its web-relative path.</summary>
+    /// <summary>Deletes a previously stored cover image given its web-relative path, if owned by the active workspace.</summary>
     void Delete(string? webPath);
 }
 
@@ -24,10 +24,12 @@ public class CoverImageService : ICoverImageService
     };
 
     private readonly IWebHostEnvironment _env;
+    private readonly ICurrentWorkspaceAccessor _workspaceAccessor;
 
-    public CoverImageService(IWebHostEnvironment env)
+    public CoverImageService(IWebHostEnvironment env, ICurrentWorkspaceAccessor workspaceAccessor)
     {
         _env = env;
+        _workspaceAccessor = workspaceAccessor;
     }
 
     public async Task<string> SaveAsync(IFormFile file, CancellationToken cancellationToken = default)
@@ -50,7 +52,10 @@ public class CoverImageService : ICoverImageService
             throw new InvalidOperationException("Cover image must be a JPG, PNG, GIF, or WEBP file.");
         }
 
-        var uploadsDir = Path.Combine(_env.WebRootPath, "uploads");
+        var workspaceId = _workspaceAccessor.WorkspaceId
+            ?? throw new InvalidOperationException("No active workspace.");
+
+        var uploadsDir = Path.Combine(_env.WebRootPath, "uploads", workspaceId.ToString());
         Directory.CreateDirectory(uploadsDir);
 
         var fileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
@@ -61,18 +66,31 @@ public class CoverImageService : ICoverImageService
             await file.CopyToAsync(stream, cancellationToken);
         }
 
-        return $"/uploads/{fileName}";
+        return $"/uploads/{workspaceId}/{fileName}";
     }
 
     public void Delete(string? webPath)
     {
-        if (string.IsNullOrWhiteSpace(webPath) || !webPath.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase))
+        var workspaceId = _workspaceAccessor.WorkspaceId;
+        if (string.IsNullOrWhiteSpace(webPath) || workspaceId is null)
+        {
+            return;
+        }
+
+        // Refuse to delete a path that isn't under the active workspace's own folder.
+        var expectedPrefix = $"/uploads/{workspaceId}/";
+        if (!webPath.StartsWith(expectedPrefix, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
 
         var fileName = Path.GetFileName(webPath);
-        var fullPath = Path.Combine(_env.WebRootPath, "uploads", fileName);
+        if (string.IsNullOrEmpty(fileName))
+        {
+            return;
+        }
+
+        var fullPath = Path.Combine(_env.WebRootPath, "uploads", workspaceId.Value.ToString(), fileName);
         if (File.Exists(fullPath))
         {
             File.Delete(fullPath);

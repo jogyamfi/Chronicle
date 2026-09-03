@@ -337,3 +337,198 @@ VALUES ('20260805220329_AddSceneFtsSearch', '8.0.11');
 
 COMMIT;
 
+BEGIN TRANSACTION;
+
+CREATE TABLE "Users" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Users" PRIMARY KEY AUTOINCREMENT,
+    "Email" TEXT NULL,
+    "DisplayName" TEXT NOT NULL,
+    "AvatarUrl" TEXT NULL,
+    "Status" INTEGER NOT NULL,
+    "IsAdmin" INTEGER NOT NULL,
+    "LastLoginAt" TEXT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL
+);
+
+CREATE TABLE "UserLogins" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_UserLogins" PRIMARY KEY AUTOINCREMENT,
+    "UserId" INTEGER NOT NULL,
+    "Provider" TEXT NOT NULL,
+    "ProviderKey" TEXT NOT NULL,
+    "ProviderEmail" TEXT NULL,
+    "EmailVerified" INTEGER NOT NULL,
+    "LinkedAt" TEXT NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    CONSTRAINT "FK_UserLogins_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+);
+
+CREATE TABLE "Workspaces" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Workspaces" PRIMARY KEY AUTOINCREMENT,
+    "Name" TEXT NOT NULL,
+    "CreatedByUserId" INTEGER NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    CONSTRAINT "FK_Workspaces_Users_CreatedByUserId" FOREIGN KEY ("CreatedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
+);
+
+CREATE TABLE "Invitations" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_Invitations" PRIMARY KEY AUTOINCREMENT,
+    "Email" TEXT NOT NULL,
+    "Token" TEXT NOT NULL,
+    "WorkspaceId" INTEGER NULL,
+    "CreatedByUserId" INTEGER NOT NULL,
+    "ExpiresAt" TEXT NOT NULL,
+    "AcceptedAt" TEXT NULL,
+    "AcceptedByUserId" INTEGER NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    CONSTRAINT "FK_Invitations_Users_AcceptedByUserId" FOREIGN KEY ("AcceptedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_Invitations_Users_CreatedByUserId" FOREIGN KEY ("CreatedByUserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT,
+    CONSTRAINT "FK_Invitations_Workspaces_WorkspaceId" FOREIGN KEY ("WorkspaceId") REFERENCES "Workspaces" ("Id") ON DELETE CASCADE
+);
+
+CREATE TABLE "WorkspaceMembers" (
+    "Id" INTEGER NOT NULL CONSTRAINT "PK_WorkspaceMembers" PRIMARY KEY AUTOINCREMENT,
+    "WorkspaceId" INTEGER NOT NULL,
+    "UserId" INTEGER NOT NULL,
+    "Role" INTEGER NOT NULL,
+    "JoinedAt" TEXT NOT NULL,
+    "CreatedAt" TEXT NOT NULL,
+    "UpdatedAt" TEXT NOT NULL,
+    CONSTRAINT "FK_WorkspaceMembers_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_WorkspaceMembers_Workspaces_WorkspaceId" FOREIGN KEY ("WorkspaceId") REFERENCES "Workspaces" ("Id") ON DELETE CASCADE
+);
+
+CREATE INDEX "IX_Invitations_AcceptedByUserId" ON "Invitations" ("AcceptedByUserId");
+
+CREATE INDEX "IX_Invitations_CreatedByUserId" ON "Invitations" ("CreatedByUserId");
+
+CREATE UNIQUE INDEX "IX_Invitations_Token" ON "Invitations" ("Token");
+
+CREATE INDEX "IX_Invitations_WorkspaceId" ON "Invitations" ("WorkspaceId");
+
+CREATE UNIQUE INDEX "IX_UserLogins_Provider_ProviderKey" ON "UserLogins" ("Provider", "ProviderKey");
+
+CREATE INDEX "IX_UserLogins_UserId" ON "UserLogins" ("UserId");
+
+CREATE UNIQUE INDEX "IX_Users_Email" ON "Users" ("Email") WHERE "Email" IS NOT NULL;
+
+CREATE INDEX "IX_WorkspaceMembers_UserId" ON "WorkspaceMembers" ("UserId");
+
+CREATE UNIQUE INDEX "IX_WorkspaceMembers_WorkspaceId_UserId" ON "WorkspaceMembers" ("WorkspaceId", "UserId");
+
+CREATE INDEX "IX_Workspaces_CreatedByUserId" ON "Workspaces" ("CreatedByUserId");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20260903164318_AddIdentityAndWorkspace', '8.0.11');
+
+COMMIT;
+
+BEGIN TRANSACTION;
+
+ALTER TABLE "WritingSessions" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "TimelineEvents" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Tags" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Snapshots" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "SceneTags" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Scenes" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "SceneLocations" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "SceneCharacters" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "PlotThreadScenes" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "PlotThreads" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Parts" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Notes" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "LocationTags" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Locations" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "CharacterTags" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Characters" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "ChapterTags" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Chapters" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+ALTER TABLE "Books" ADD "WorkspaceId" INTEGER NOT NULL DEFAULT 0;
+
+UPDATE "Books" SET "WorkspaceId" = 0
+WHERE "Id" = 1;
+SELECT changes();
+
+
+UPDATE "Chapters" SET "WorkspaceId" = 0
+WHERE "Id" = 1;
+SELECT changes();
+
+
+UPDATE "Parts" SET "WorkspaceId" = 0
+WHERE "Id" = 1;
+SELECT changes();
+
+
+UPDATE "Scenes" SET "WorkspaceId" = 0
+WHERE "Id" = 1;
+SELECT changes();
+
+
+CREATE INDEX "IX_WritingSessions_WorkspaceId" ON "WritingSessions" ("WorkspaceId");
+
+CREATE INDEX "IX_Snapshots_WorkspaceId" ON "Snapshots" ("WorkspaceId");
+
+CREATE INDEX "IX_Scenes_WorkspaceId" ON "Scenes" ("WorkspaceId");
+
+CREATE INDEX "IX_Notes_WorkspaceId" ON "Notes" ("WorkspaceId");
+
+CREATE INDEX "IX_Chapters_WorkspaceId" ON "Chapters" ("WorkspaceId");
+
+CREATE INDEX "IX_Books_WorkspaceId" ON "Books" ("WorkspaceId");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20260903172050_AddWorkspaceScoping', '8.0.11');
+
+COMMIT;
+
+BEGIN TRANSACTION;
+
+DELETE FROM "Scenes"
+WHERE "Id" = 1;
+SELECT changes();
+
+
+DELETE FROM "Chapters"
+WHERE "Id" = 1;
+SELECT changes();
+
+
+DELETE FROM "Parts"
+WHERE "Id" = 1;
+SELECT changes();
+
+
+DELETE FROM "Books"
+WHERE "Id" = 1;
+SELECT changes();
+
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20260903175308_RemoveDemoSeed', '8.0.11');
+
+COMMIT;
+
+
+

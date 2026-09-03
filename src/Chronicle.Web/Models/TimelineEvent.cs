@@ -1,7 +1,9 @@
 namespace Chronicle.Web.Models;
 
-public class TimelineEvent : BaseEntity
+public class TimelineEvent : BaseEntity, IWorkspaceScoped
 {
+    public int WorkspaceId { get; set; }
+
     public int BookId { get; set; }
     public Book Book { get; set; } = null!;
 

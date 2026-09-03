@@ -11,8 +11,13 @@ public class SqlServerSceneSearchProvider : ISceneSearchProvider
 {
     private const int MaxResults = 100;
     private readonly AppDbContext _db;
+    private readonly ICurrentWorkspaceAccessor _workspaceAccessor;
 
-    public SqlServerSceneSearchProvider(AppDbContext db) => _db = db;
+    public SqlServerSceneSearchProvider(AppDbContext db, ICurrentWorkspaceAccessor workspaceAccessor)
+    {
+        _db = db;
+        _workspaceAccessor = workspaceAccessor;
+    }
 
     public async Task<IReadOnlyList<SceneSearchResult>> SearchScenesAsync(
         int bookId, string rawQuery, IReadOnlyList<string> tokens)
@@ -22,9 +27,13 @@ public class SqlServerSceneSearchProvider : ISceneSearchProvider
             return Array.Empty<SceneSearchResult>();
         }
 
+        // Uses AppDbContext, so the global query filter already scopes this; WorkspaceId is checked
+        // again explicitly for defense in depth and consistency with the other two providers.
+        var workspaceId = _workspaceAccessor.WorkspaceId ?? -1;
+
         var like = $"%{SearchText.EscapeLike(rawQuery)}%";
         var rows = await _db.Scenes
-            .Where(s => s.Chapter.BookId == bookId &&
+            .Where(s => s.Chapter.BookId == bookId && s.WorkspaceId == workspaceId &&
                 (EF.Functions.Like(s.Title, like, "\\") ||
                  (s.Synopsis != null && EF.Functions.Like(s.Synopsis, like, "\\")) ||
                  (s.Content != null && EF.Functions.Like(s.Content, like, "\\"))))

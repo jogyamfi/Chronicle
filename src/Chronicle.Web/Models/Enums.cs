@@ -35,3 +35,19 @@ public enum NoteEntityType
     Character = 4,
     Location = 5
 }
+
+/// <summary>Lifecycle state of a User account.</summary>
+public enum UserStatus
+{
+    Active = 0,
+    PendingApproval = 1,
+    Disabled = 2
+}
+
+/// <summary>A User's permission level within a Workspace.</summary>
+public enum WorkspaceRole
+{
+    Owner = 0,
+    Editor = 1,
+    Viewer = 2
+}

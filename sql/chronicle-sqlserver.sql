@@ -13,11 +13,17 @@
 --   * FK_SceneCharacters_Characters_CharacterId . CASCADE -> NO ACTION
 --   * FK_SceneLocations_Locations_LocationId .... CASCADE -> NO ACTION
 --   * FK_TimelineEvents_{Scene,Character,Location} SET NULL -> NO ACTION
+--   * FK_Workspaces_Users_CreatedByUserId ........ CASCADE -> NO ACTION
+--   * FK_Invitations_Users_CreatedByUserId ....... CASCADE -> NO ACTION
+--   * FK_Invitations_Users_AcceptedByUserId ...... CASCADE -> NO ACTION
 --
 -- Consequence: on SQL Server, deleting a *secondary* parent that still has
 -- dependents (a Tag/PlotThread in use, a Character/Location referenced by a
 -- scene, or a Scene/Character/Location referenced by a timeline event, or a
 -- Part that still has chapters) is blocked; remove or reassign those rows first.
+-- The Workspaces/Invitations NO ACTION FKs exist to avoid a diamond: Users ->
+-- WorkspaceMembers is already a cascade path, and Users -> Workspaces ->
+-- WorkspaceMembers would be a second one to the same table (error 1785).
 -- ============================================================================
 
 IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
@@ -377,6 +383,264 @@ GO
 
 INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
 VALUES (N'20260806093115_InitialCreate', N'8.0.11');
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+-- Workspaces.CreatedByUserId and both Invitations->Users FKs are NO ACTION by design
+-- (not a downgrade): Users -> WorkspaceMembers and Users -> Workspaces -> WorkspaceMembers
+-- would otherwise be two cascade paths converging on WorkspaceMembers (error 1785).
+CREATE TABLE [Users] (
+    [Id] int NOT NULL IDENTITY,
+    [Email] nvarchar(320) NULL,
+    [DisplayName] nvarchar(200) NOT NULL,
+    [AvatarUrl] nvarchar(500) NULL,
+    [Status] int NOT NULL,
+    [IsAdmin] bit NOT NULL,
+    [LastLoginAt] datetime2 NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Users] PRIMARY KEY ([Id])
+);
+GO
+
+CREATE TABLE [UserLogins] (
+    [Id] int NOT NULL IDENTITY,
+    [UserId] int NOT NULL,
+    [Provider] nvarchar(40) NOT NULL,
+    [ProviderKey] nvarchar(200) NOT NULL,
+    [ProviderEmail] nvarchar(320) NULL,
+    [EmailVerified] bit NOT NULL,
+    [LinkedAt] datetime2 NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_UserLogins] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_UserLogins_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [Workspaces] (
+    [Id] int NOT NULL IDENTITY,
+    [Name] nvarchar(200) NOT NULL,
+    [CreatedByUserId] int NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Workspaces] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Workspaces_Users_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION
+);
+GO
+
+CREATE TABLE [Invitations] (
+    [Id] int NOT NULL IDENTITY,
+    [Email] nvarchar(320) NOT NULL,
+    [Token] nvarchar(100) NOT NULL,
+    [WorkspaceId] int NULL,
+    [CreatedByUserId] int NOT NULL,
+    [ExpiresAt] datetime2 NOT NULL,
+    [AcceptedAt] datetime2 NULL,
+    [AcceptedByUserId] int NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_Invitations] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_Invitations_Users_AcceptedByUserId] FOREIGN KEY ([AcceptedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_Invitations_Users_CreatedByUserId] FOREIGN KEY ([CreatedByUserId]) REFERENCES [Users] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_Invitations_Workspaces_WorkspaceId] FOREIGN KEY ([WorkspaceId]) REFERENCES [Workspaces] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE TABLE [WorkspaceMembers] (
+    [Id] int NOT NULL IDENTITY,
+    [WorkspaceId] int NOT NULL,
+    [UserId] int NOT NULL,
+    [Role] int NOT NULL,
+    [JoinedAt] datetime2 NOT NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [UpdatedAt] datetime2 NOT NULL,
+    CONSTRAINT [PK_WorkspaceMembers] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_WorkspaceMembers_Users_UserId] FOREIGN KEY ([UserId]) REFERENCES [Users] ([Id]) ON DELETE CASCADE,
+    CONSTRAINT [FK_WorkspaceMembers_Workspaces_WorkspaceId] FOREIGN KEY ([WorkspaceId]) REFERENCES [Workspaces] ([Id]) ON DELETE CASCADE
+);
+GO
+
+CREATE INDEX [IX_Invitations_AcceptedByUserId] ON [Invitations] ([AcceptedByUserId]);
+GO
+
+CREATE INDEX [IX_Invitations_CreatedByUserId] ON [Invitations] ([CreatedByUserId]);
+GO
+
+CREATE UNIQUE INDEX [IX_Invitations_Token] ON [Invitations] ([Token]);
+GO
+
+CREATE INDEX [IX_Invitations_WorkspaceId] ON [Invitations] ([WorkspaceId]);
+GO
+
+CREATE UNIQUE INDEX [IX_UserLogins_Provider_ProviderKey] ON [UserLogins] ([Provider], [ProviderKey]);
+GO
+
+CREATE INDEX [IX_UserLogins_UserId] ON [UserLogins] ([UserId]);
+GO
+
+CREATE UNIQUE INDEX [IX_Users_Email] ON [Users] ([Email]) WHERE [Email] IS NOT NULL;
+GO
+
+CREATE INDEX [IX_WorkspaceMembers_UserId] ON [WorkspaceMembers] ([UserId]);
+GO
+
+CREATE UNIQUE INDEX [IX_WorkspaceMembers_WorkspaceId_UserId] ON [WorkspaceMembers] ([WorkspaceId], [UserId]);
+GO
+
+CREATE INDEX [IX_Workspaces_CreatedByUserId] ON [Workspaces] ([CreatedByUserId]);
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20260903164338_AddIdentityAndWorkspace', N'8.0.11');
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+ALTER TABLE [WritingSessions] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [TimelineEvents] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Tags] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Snapshots] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [SceneTags] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Scenes] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [SceneLocations] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [SceneCharacters] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [PlotThreadScenes] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [PlotThreads] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Parts] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Notes] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [LocationTags] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Locations] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [CharacterTags] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Characters] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [ChapterTags] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Chapters] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+ALTER TABLE [Books] ADD [WorkspaceId] int NOT NULL DEFAULT 0;
+GO
+
+UPDATE [Books] SET [WorkspaceId] = 0
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+UPDATE [Chapters] SET [WorkspaceId] = 0
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+UPDATE [Parts] SET [WorkspaceId] = 0
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+UPDATE [Scenes] SET [WorkspaceId] = 0
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+CREATE INDEX [IX_WritingSessions_WorkspaceId] ON [WritingSessions] ([WorkspaceId]);
+GO
+
+CREATE INDEX [IX_Snapshots_WorkspaceId] ON [Snapshots] ([WorkspaceId]);
+GO
+
+CREATE INDEX [IX_Scenes_WorkspaceId] ON [Scenes] ([WorkspaceId]);
+GO
+
+CREATE INDEX [IX_Notes_WorkspaceId] ON [Notes] ([WorkspaceId]);
+GO
+
+CREATE INDEX [IX_Chapters_WorkspaceId] ON [Chapters] ([WorkspaceId]);
+GO
+
+CREATE INDEX [IX_Books_WorkspaceId] ON [Books] ([WorkspaceId]);
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20260903172110_AddWorkspaceScoping', N'8.0.11');
+GO
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+DELETE FROM [Scenes]
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+DELETE FROM [Chapters]
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+DELETE FROM [Parts]
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+DELETE FROM [Books]
+WHERE [Id] = 1;
+SELECT @@ROWCOUNT;
+
+GO
+
+INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+VALUES (N'20260903175327_RemoveDemoSeed', N'8.0.11');
 GO
 
 COMMIT;

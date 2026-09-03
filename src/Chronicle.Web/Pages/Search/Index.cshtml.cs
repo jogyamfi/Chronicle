@@ -11,11 +11,13 @@ public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly ISearchService _search;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db, ISearchService search)
+    public IndexModel(AppDbContext db, ISearchService search, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _search = search;
+        _currentBook = currentBook;
     }
 
     [BindProperty(SupportsGet = true, Name = "q")]
@@ -42,7 +44,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
+        BookId = await _currentBook.GetIdAsync();
         if (BookId is null)
         {
             return Page();

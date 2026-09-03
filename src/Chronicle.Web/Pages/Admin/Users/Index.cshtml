@@ -1,0 +1,54 @@
+@page
+@model Chronicle.Web.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = "Users";
+}
+
+<h1 class="h3 mb-3">Users</h1>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Admin</th>
+                <th>Last login</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in Model.UsersList)
+            {
+                <tr>
+                    <td>@user.DisplayName</td>
+                    <td>@(user.Email ?? "—")</td>
+                    <td>@user.Status</td>
+                    <td>@(user.IsAdmin ? "Yes" : "No")</td>
+                    <td>@(user.LastLoginAt?.ToString("g") ?? "Never")</td>
+                    <td class="text-end">
+                        @if (user.Status == Chronicle.Web.Models.UserStatus.PendingApproval)
+                        {
+                            <form asp-page-handler="Approve" asp-route-id="@user.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">Approve</button>
+                            </form>
+                        }
+                        @if (user.Status == Chronicle.Web.Models.UserStatus.Disabled)
+                        {
+                            <form asp-page-handler="Enable" asp-route-id="@user.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">Enable</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-page-handler="Disable" asp-route-id="@user.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Disable</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

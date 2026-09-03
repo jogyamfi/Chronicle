@@ -1,7 +1,9 @@
 namespace Chronicle.Web.Models;
 
-public class Chapter : BaseEntity
+public class Chapter : BaseEntity, IWorkspaceScoped
 {
+    public int WorkspaceId { get; set; }
+
     public int? PartId { get; set; }
     public Part? Part { get; set; }
 

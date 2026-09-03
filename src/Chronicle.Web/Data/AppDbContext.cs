@@ -1,13 +1,22 @@
 using Chronicle.Web.Models;
+using Chronicle.Web.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Chronicle.Web.Data;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    private readonly ICurrentWorkspaceAccessor? _workspaceAccessor;
+
+    public AppDbContext(DbContextOptions<AppDbContext> options, ICurrentWorkspaceAccessor? workspaceAccessor = null)
+        : base(options)
     {
+        _workspaceAccessor = workspaceAccessor;
     }
+
+    // -1 matches no real Workspace, so the filter fails closed when there is no active workspace
+    // (no accessor, no signed-in user, or no verified membership) — including at design time.
+    private int CurrentWorkspaceId => _workspaceAccessor?.WorkspaceId ?? -1;
 
     public DbSet<Book> Books => Set<Book>();
     public DbSet<Part> Parts => Set<Part>();
@@ -28,6 +37,11 @@ public class AppDbContext : DbContext
     public DbSet<ChapterTag> ChapterTags => Set<ChapterTag>();
     public DbSet<CharacterTag> CharacterTags => Set<CharacterTag>();
     public DbSet<LocationTag> LocationTags => Set<LocationTag>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<UserLogin> UserLogins => Set<UserLogin>();
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+    public DbSet<WorkspaceMember> WorkspaceMembers => Set<WorkspaceMember>();
+    public DbSet<Invitation> Invitations => Set<Invitation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +52,7 @@ public class AppDbContext : DbContext
         {
             e.Property(b => b.Title).IsRequired().HasMaxLength(300);
             e.HasIndex(b => b.Title);
+            e.HasIndex(b => b.WorkspaceId);
         });
 
         modelBuilder.Entity<Part>(e =>
@@ -55,6 +70,7 @@ public class AppDbContext : DbContext
             e.Property(c => c.Title).IsRequired().HasMaxLength(300);
             e.HasIndex(c => new { c.BookId, c.SortOrder });
             e.HasIndex(c => c.PartId);
+            e.HasIndex(c => c.WorkspaceId);
             e.HasOne(c => c.Book)
                 .WithMany(b => b.Chapters)
                 .HasForeignKey(c => c.BookId)
@@ -69,6 +85,7 @@ public class AppDbContext : DbContext
         {
             e.Property(s => s.Title).IsRequired().HasMaxLength(300);
             e.HasIndex(s => new { s.ChapterId, s.SortOrder });
+            e.HasIndex(s => s.WorkspaceId);
             e.HasOne(s => s.Chapter)
                 .WithMany(c => c.Scenes)
                 .HasForeignKey(s => s.ChapterId)
@@ -141,6 +158,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Snapshot>(e =>
         {
             e.HasIndex(s => s.SceneId);
+            e.HasIndex(s => s.WorkspaceId);
             e.HasOne(s => s.Scene)
                 .WithMany(sc => sc.Snapshots)
                 .HasForeignKey(s => s.SceneId)
@@ -151,6 +169,7 @@ public class AppDbContext : DbContext
         {
             e.HasIndex(w => new { w.SceneId, w.Date });
             e.HasIndex(w => w.Date);
+            e.HasIndex(w => w.WorkspaceId);
             e.HasOne(w => w.Scene)
                 .WithMany(sc => sc.WritingSessions)
                 .HasForeignKey(w => w.SceneId)
@@ -161,6 +180,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Note>(e =>
         {
             e.HasIndex(n => new { n.EntityType, n.EntityId });
+            e.HasIndex(n => n.WorkspaceId);
         });
 
         // ---- Many-to-many join tables ----
@@ -255,74 +275,112 @@ public class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        SeedData(modelBuilder);
+        // ---- Identity and workspace ----
+        // Filter syntax for a partial/filtered index differs per provider dialect.
+        var isSqlServer = Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
+        var emailNotNullFilter = isSqlServer ? "[Email] IS NOT NULL" : "\"Email\" IS NOT NULL";
+
+        modelBuilder.Entity<User>(e =>
+        {
+            e.Property(u => u.Email).HasMaxLength(320);
+            e.Property(u => u.DisplayName).IsRequired().HasMaxLength(200);
+            e.Property(u => u.AvatarUrl).HasMaxLength(500);
+            e.HasIndex(u => u.Email).IsUnique().HasFilter(emailNotNullFilter);
+        });
+
+        modelBuilder.Entity<UserLogin>(e =>
+        {
+            e.Property(l => l.Provider).IsRequired().HasMaxLength(40);
+            e.Property(l => l.ProviderKey).IsRequired().HasMaxLength(200);
+            e.Property(l => l.ProviderEmail).HasMaxLength(320);
+            e.HasIndex(l => new { l.Provider, l.ProviderKey }).IsUnique();
+            e.HasOne(l => l.User)
+                .WithMany(u => u.UserLogins)
+                .HasForeignKey(l => l.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Workspace>(e =>
+        {
+            e.Property(w => w.Name).IsRequired().HasMaxLength(200);
+            // Restrict (not Cascade) so a User with created Workspaces can't be deleted via a single
+            // cascade path that also converges on WorkspaceMember through WorkspaceId — see plan risk notes.
+            e.HasOne(w => w.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(w => w.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<WorkspaceMember>(e =>
+        {
+            e.HasIndex(m => new { m.WorkspaceId, m.UserId }).IsUnique();
+            e.HasOne(m => m.Workspace)
+                .WithMany(w => w.Members)
+                .HasForeignKey(m => m.WorkspaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(m => m.User)
+                .WithMany(u => u.WorkspaceMembers)
+                .HasForeignKey(m => m.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Invitation>(e =>
+        {
+            e.Property(i => i.Email).IsRequired().HasMaxLength(320);
+            e.Property(i => i.Token).IsRequired().HasMaxLength(100);
+            e.HasIndex(i => i.Token).IsUnique();
+            e.HasOne(i => i.Workspace)
+                .WithMany()
+                .HasForeignKey(i => i.WorkspaceId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(i => i.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(i => i.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(i => i.AcceptedByUser)
+                .WithMany()
+                .HasForeignKey(i => i.AcceptedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        ApplyWorkspaceQueryFilters(modelBuilder);
     }
 
-    private static void SeedData(ModelBuilder modelBuilder)
+    // Applies `e => e.WorkspaceId == CurrentWorkspaceId` to every IWorkspaceScoped entity;
+    // CurrentWorkspaceId is re-evaluated per query, so the filter stays live for the whole request.
+    private void ApplyWorkspaceQueryFilters(ModelBuilder modelBuilder)
     {
-        // Fixed timestamp so migrations remain deterministic.
-        var seedDate = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var setFilterMethod = typeof(AppDbContext).GetMethod(
+            nameof(SetWorkspaceFilter), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
 
-        modelBuilder.Entity<Book>().HasData(new Book
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
-            Id = 1,
-            Title = "My First Book",
-            Subtitle = "A Chronicle sample project",
-            Description = "This sample Book was created on first run. Edit or delete it to begin your own manuscript.",
-            Genre = "Fantasy",
-            WordCountTarget = 80000,
-            CreatedAt = seedDate,
-            UpdatedAt = seedDate
-        });
+            var clrType = entityType.ClrType;
+            if (!typeof(IWorkspaceScoped).IsAssignableFrom(clrType))
+            {
+                continue;
+            }
 
-        modelBuilder.Entity<Part>().HasData(new Part
-        {
-            Id = 1,
-            BookId = 1,
-            Title = "Part One",
-            Synopsis = "The opening movement of the story.",
-            SortOrder = 0,
-            Status = WorkStatus.Draft,
-            CreatedAt = seedDate,
-            UpdatedAt = seedDate
-        });
+            setFilterMethod.MakeGenericMethod(clrType).Invoke(this, new object[] { modelBuilder });
+        }
+    }
 
-        modelBuilder.Entity<Chapter>().HasData(new Chapter
-        {
-            Id = 1,
-            BookId = 1,
-            PartId = 1,
-            Title = "Chapter One",
-            Synopsis = "Where it all begins.",
-            SortOrder = 0,
-            Status = WorkStatus.Draft,
-            CreatedAt = seedDate,
-            UpdatedAt = seedDate
-        });
-
-        modelBuilder.Entity<Scene>().HasData(new Scene
-        {
-            Id = 1,
-            ChapterId = 1,
-            Title = "Opening Scene",
-            Synopsis = "The very first index card.",
-            Content = "# Opening Scene\n\nStart writing here...",
-            SortOrder = 0,
-            Status = SceneStatus.Draft,
-            CreatedAt = seedDate,
-            UpdatedAt = seedDate
-        });
+    private void SetWorkspaceFilter<TEntity>(ModelBuilder modelBuilder) where TEntity : class, IWorkspaceScoped
+    {
+        modelBuilder.Entity<TEntity>().HasQueryFilter(e => e.WorkspaceId == CurrentWorkspaceId);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         StampTimestamps();
+        EnforceViewerCannotWrite();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
         StampTimestamps();
+        EnforceViewerCannotWrite();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -341,6 +399,48 @@ public class AppDbContext : DbContext
                 entry.Entity.UpdatedAt = now;
                 entry.Property(nameof(BaseEntity.CreatedAt)).IsModified = false;
             }
+        }
+
+        var workspaceId = _workspaceAccessor?.WorkspaceId;
+        foreach (var entry in ChangeTracker.Entries<IWorkspaceScoped>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                if (workspaceId is int id)
+                {
+                    // Always wins over anything the caller set: the active workspace is the source of truth.
+                    entry.Entity.WorkspaceId = id;
+                }
+                else if (entry.Entity.WorkspaceId == 0)
+                {
+                    // Fail loudly: stamping 0 would silently create a row no workspace can ever see.
+                    throw new InvalidOperationException(
+                        $"Cannot insert {entry.Entity.GetType().Name} because there is no active workspace for this request.");
+                }
+                // Else: no active workspace context (e.g. provisioning a new user before sign-in), but
+                // an explicit WorkspaceId was already set by trusted server-side code — keep it.
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Property(nameof(IWorkspaceScoped.WorkspaceId)).IsModified = false;
+            }
+        }
+    }
+
+    // Viewer is read-only: write permission isn't expressible as a query filter, so it's enforced here.
+    private void EnforceViewerCannotWrite()
+    {
+        if (_workspaceAccessor?.Role != WorkspaceRole.Viewer)
+        {
+            return;
+        }
+
+        var hasScopedWrite = ChangeTracker.Entries<IWorkspaceScoped>().Any(entry =>
+            entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted);
+
+        if (hasScopedWrite)
+        {
+            throw new InvalidOperationException("Viewers cannot modify workspace content.");
         }
     }
 }

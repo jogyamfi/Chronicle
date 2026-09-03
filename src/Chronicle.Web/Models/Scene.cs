@@ -1,7 +1,9 @@
 namespace Chronicle.Web.Models;
 
-public class Scene : BaseEntity
+public class Scene : BaseEntity, IWorkspaceScoped
 {
+    public int WorkspaceId { get; set; }
+
     public int ChapterId { get; set; }
     public Chapter Chapter { get; set; } = null!;
 

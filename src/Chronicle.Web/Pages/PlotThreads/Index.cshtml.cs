@@ -11,10 +11,12 @@ namespace Chronicle.Web.Pages.PlotThreads;
 public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db)
+    public IndexModel(AppDbContext db, ICurrentBookAccessor currentBook)
     {
         _db = db;
+        _currentBook = currentBook;
     }
 
     public int? BookId { get; private set; }
@@ -76,7 +78,7 @@ public class IndexModel : PageModel
 
     private async Task<bool> LoadBookAsync()
     {
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
+        BookId = await _currentBook.GetIdAsync();
         if (BookId is null)
         {
             return false;

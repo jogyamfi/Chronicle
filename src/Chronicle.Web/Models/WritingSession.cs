@@ -1,8 +1,10 @@
 namespace Chronicle.Web.Models;
 
 /// <summary>Records writing activity per Scene per day; feeds writing statistics.</summary>
-public class WritingSession : BaseEntity
+public class WritingSession : BaseEntity, IWorkspaceScoped
 {
+    public int WorkspaceId { get; set; }
+
     public int SceneId { get; set; }
     public Scene Scene { get; set; } = null!;
 

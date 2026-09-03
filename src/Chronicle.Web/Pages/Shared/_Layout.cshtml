@@ -1,12 +1,14 @@
 ﻿@using Chronicle.Web.Data
+@using Chronicle.Web.Services
 @using Microsoft.EntityFrameworkCore
 @inject AppDbContext Db
+@inject ICurrentBookAccessor CurrentBookAccessor
 @inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
 @{
     var requestToken = Antiforgery.GetAndStoreTokens(Context).RequestToken;
     var books = await Db.Books.OrderBy(b => b.Title).Select(b => new { b.Id, b.Title }).ToListAsync();
-    var currentBookId = Context.Request.Cookies["CurrentBookId"];
-    var currentBook = books.FirstOrDefault(b => b.Id.ToString() == currentBookId) ?? books.FirstOrDefault();
+    var currentBookId = await CurrentBookAccessor.GetIdAsync();
+    var currentBook = books.FirstOrDefault(b => b.Id == currentBookId) ?? books.FirstOrDefault();
 }
 <!DOCTYPE html>
 <html lang="en">

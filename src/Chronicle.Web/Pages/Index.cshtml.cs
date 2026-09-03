@@ -10,11 +10,13 @@ public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly IStatsService _stats;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db, IStatsService stats)
+    public IndexModel(AppDbContext db, IStatsService stats, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _stats = stats;
+        _currentBook = currentBook;
     }
 
     public string SampleMarkdown { get; private set; } = string.Empty;
@@ -25,18 +27,18 @@ public class IndexModel : PageModel
 
     public async Task OnGetAsync(int? bookId)
     {
-        if (bookId is int id)
+        // Validate before trusting a caller-supplied id: Books is workspace-filtered, so this also
+        // rejects another workspace's id.
+        if (bookId is int id && await _db.Books.AnyAsync(b => b.Id == id))
         {
-            Response.Cookies.Append("CurrentBookId", id.ToString(), new CookieOptions
-            {
-                HttpOnly = true,
-                SameSite = SameSiteMode.Lax,
-                IsEssential = true,
-                Expires = DateTimeOffset.UtcNow.AddYears(1),
-            });
+            _currentBook.SetId(id);
+            BookId = id;
+        }
+        else
+        {
+            BookId = await _currentBook.GetIdAsync();
         }
 
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
         if (BookId is int currentBookId)
         {
             BookTitle = await _db.Books.Where(b => b.Id == currentBookId).Select(b => b.Title).FirstOrDefaultAsync() ?? string.Empty;

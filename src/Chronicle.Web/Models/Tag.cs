@@ -1,7 +1,9 @@
 namespace Chronicle.Web.Models;
 
-public class Tag : BaseEntity
+public class Tag : BaseEntity, IWorkspaceScoped
 {
+    public int WorkspaceId { get; set; }
+
     public int BookId { get; set; }
     public Book Book { get; set; } = null!;
 

@@ -10,8 +10,13 @@ public class SqliteSceneSearchProvider : ISceneSearchProvider
 {
     private const int MaxResults = 100;
     private readonly AppDbContext _db;
+    private readonly ICurrentWorkspaceAccessor _workspaceAccessor;
 
-    public SqliteSceneSearchProvider(AppDbContext db) => _db = db;
+    public SqliteSceneSearchProvider(AppDbContext db, ICurrentWorkspaceAccessor workspaceAccessor)
+    {
+        _db = db;
+        _workspaceAccessor = workspaceAccessor;
+    }
 
     public async Task<IReadOnlyList<SceneSearchResult>> SearchScenesAsync(
         int bookId, string rawQuery, IReadOnlyList<string> tokens)
@@ -24,6 +29,10 @@ public class SqliteSceneSearchProvider : ISceneSearchProvider
 
         // Safe prefix-AND query: each token becomes a quoted prefix term.
         var matchQuery = string.Join(" ", tokens.Select(t => $"\"{t}\"*"));
+
+        // This queries the base tables directly (bypassing AppDbContext's global query filter), so
+        // WorkspaceId must be enforced explicitly here; -1 fails closed when there is no active workspace.
+        var workspaceId = _workspaceAccessor.WorkspaceId ?? -1;
 
         var connection = (SqliteConnection)_db.Database.GetDbConnection();
         var wasClosed = connection.State != ConnectionState.Open;
@@ -41,11 +50,12 @@ SELECT s.Id, s.Title, c.Id AS ChapterId, c.Title AS ChapterTitle,
 FROM fts_scenes
 JOIN Scenes s ON s.Id = fts_scenes.rowid
 JOIN Chapters c ON c.Id = s.ChapterId
-WHERE fts_scenes MATCH $q AND c.BookId = $bookId
+WHERE fts_scenes MATCH $q AND c.BookId = $bookId AND s.WorkspaceId = $workspaceId
 ORDER BY fts_scenes.rank
 LIMIT $limit;";
             command.Parameters.AddWithValue("$q", matchQuery);
             command.Parameters.AddWithValue("$bookId", bookId);
+            command.Parameters.AddWithValue("$workspaceId", workspaceId);
             command.Parameters.AddWithValue("$limit", MaxResults);
 
             await using var reader = await command.ExecuteReaderAsync();

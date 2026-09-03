@@ -12,10 +12,12 @@ namespace Chronicle.Web.Pages.Timeline;
 public class CreateModel : PageModel
 {
     private readonly AppDbContext _db;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public CreateModel(AppDbContext db)
+    public CreateModel(AppDbContext db, ICurrentBookAccessor currentBook)
     {
         _db = db;
+        _currentBook = currentBook;
     }
 
     public int? BookId { get; private set; }
@@ -75,7 +77,7 @@ public class CreateModel : PageModel
 
     private async Task LoadBookAsync()
     {
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
+        BookId = await _currentBook.GetIdAsync();
         if (BookId is not null)
         {
             BookTitle = await _db.Books.Where(b => b.Id == BookId).Select(b => b.Title).FirstOrDefaultAsync() ?? string.Empty;

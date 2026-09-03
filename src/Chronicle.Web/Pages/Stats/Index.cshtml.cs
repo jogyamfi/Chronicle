@@ -10,11 +10,13 @@ public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly IStatsService _stats;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db, IStatsService stats)
+    public IndexModel(AppDbContext db, IStatsService stats, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _stats = stats;
+        _currentBook = currentBook;
     }
 
     private const int RecentDays = 30;
@@ -32,7 +34,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
+        BookId = await _currentBook.GetIdAsync();
         if (BookId is null)
         {
             return Page();

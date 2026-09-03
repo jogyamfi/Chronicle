@@ -10,10 +10,12 @@ namespace Chronicle.Web.Pages.Characters;
 public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db)
+    public IndexModel(AppDbContext db, ICurrentBookAccessor currentBook)
     {
         _db = db;
+        _currentBook = currentBook;
     }
 
     public int? BookId { get; private set; }
@@ -28,7 +30,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
+        BookId = await _currentBook.GetIdAsync();
         if (BookId is null)
         {
             return Page();

@@ -10,11 +10,13 @@ public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly ICoverImageService _coverImages;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db, ICoverImageService coverImages)
+    public IndexModel(AppDbContext db, ICoverImageService coverImages, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _coverImages = coverImages;
+        _currentBook = currentBook;
     }
 
     public IReadOnlyList<BookSummary> BooksList { get; private set; } = Array.Empty<BookSummary>();
@@ -22,7 +24,7 @@ public class IndexModel : PageModel
 
     public async Task OnGetAsync()
     {
-        CurrentBookId = ReadCurrentBookId();
+        CurrentBookId = await _currentBook.GetIdAsync();
 
         var books = await _db.Books
             .OrderBy(b => b.Title)
@@ -65,7 +67,7 @@ public class IndexModel : PageModel
         var exists = await _db.Books.AnyAsync(b => b.Id == id);
         if (exists)
         {
-            SetCurrentBookCookie(id);
+            _currentBook.SetId(id);
         }
 
         return RedirectToPage();
@@ -83,26 +85,14 @@ public class IndexModel : PageModel
         _db.Books.Remove(book);
         await _db.SaveChangesAsync();
 
-        if (ReadCurrentBookId() == id)
+        if (await _currentBook.GetIdAsync() == id)
         {
-            Response.Cookies.Delete("CurrentBookId");
+            _currentBook.Clear();
         }
 
         TempData["Flash"] = $"Deleted \u201c{book.Title}\u201d.";
         return RedirectToPage();
     }
-
-    private int? ReadCurrentBookId() =>
-        int.TryParse(Request.Cookies["CurrentBookId"], out var id) ? id : null;
-
-    private void SetCurrentBookCookie(int id) =>
-        Response.Cookies.Append("CurrentBookId", id.ToString(), new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
-            IsEssential = true,
-            Expires = DateTimeOffset.UtcNow.AddYears(1),
-        });
 
     public class BookSummary
     {

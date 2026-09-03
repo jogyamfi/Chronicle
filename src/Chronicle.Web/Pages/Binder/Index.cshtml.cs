@@ -11,11 +11,13 @@ public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly IBinderService _binder;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db, IBinderService binder)
+    public IndexModel(AppDbContext db, IBinderService binder, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _binder = binder;
+        _currentBook = currentBook;
     }
 
     // The binder itself lives in the layout sidebar; visiting the page directly returns to the dashboard.
@@ -23,7 +25,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostAddPartAsync()
     {
-        var bookId = await ResolveBookIdAsync();
+        var bookId = await _currentBook.GetIdAsync();
         if (bookId is null)
         {
             return await TreeAsync(bookId);
@@ -37,7 +39,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostAddChapterAsync(int? partId)
     {
-        var bookId = await ResolveBookIdAsync();
+        var bookId = await _currentBook.GetIdAsync();
         if (bookId is null)
         {
             return await TreeAsync(bookId);
@@ -60,7 +62,7 @@ public class IndexModel : PageModel
 
     public async Task<IActionResult> OnPostAddSceneAsync(int chapterId)
     {
-        var bookId = await ResolveBookIdAsync();
+        var bookId = await _currentBook.GetIdAsync();
         var chapter = await _db.Chapters.FirstOrDefaultAsync(c => c.Id == chapterId && c.BookId == bookId);
         if (chapter is null)
         {
@@ -117,17 +119,6 @@ public class IndexModel : PageModel
             .Select(e => (int?)EF.Property<int>(e, "SortOrder"))
             .MaxAsync();
         return (max ?? -1) + 1;
-    }
-
-    private async Task<int?> ResolveBookIdAsync()
-    {
-        if (int.TryParse(Request.Cookies["CurrentBookId"], out var id) &&
-            await _db.Books.AnyAsync(b => b.Id == id))
-        {
-            return id;
-        }
-
-        return await _db.Books.OrderBy(b => b.Title).Select(b => (int?)b.Id).FirstOrDefaultAsync();
     }
 
     private async Task<IActionResult> TreeAsync(int? bookId)

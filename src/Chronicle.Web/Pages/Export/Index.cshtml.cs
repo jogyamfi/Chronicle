@@ -11,11 +11,13 @@ public class IndexModel : PageModel
 {
     private readonly AppDbContext _db;
     private readonly IExportService _export;
+    private readonly ICurrentBookAccessor _currentBook;
 
-    public IndexModel(AppDbContext db, IExportService export)
+    public IndexModel(AppDbContext db, IExportService export, ICurrentBookAccessor currentBook)
     {
         _db = db;
         _export = export;
+        _currentBook = currentBook;
     }
 
     public int? BookId { get; private set; }
@@ -99,7 +101,7 @@ public class IndexModel : PageModel
 
     private async Task LoadAsync()
     {
-        BookId = await CurrentBook.ResolveIdAsync(_db, Request);
+        BookId = await _currentBook.GetIdAsync();
         if (BookId is null)
         {
             return;

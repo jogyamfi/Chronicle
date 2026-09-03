@@ -56,24 +56,16 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int?>("WordCountTarget")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Title");
 
-                    b.ToTable("Books");
+                    b.HasIndex("WorkspaceId");
 
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "This sample Book was created on first run. Edit or delete it to begin your own manuscript.",
-                            Genre = "Fantasy",
-                            Subtitle = "A Chronicle sample project",
-                            Title = "My First Book",
-                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            WordCountTarget = 80000
-                        });
+                    b.ToTable("Books");
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.Chapter", b =>
@@ -113,27 +105,18 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int?>("WordCountTarget")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PartId");
 
+                    b.HasIndex("WorkspaceId");
+
                     b.HasIndex("BookId", "SortOrder");
 
                     b.ToTable("Chapters");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            BookId = 1,
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            PartId = 1,
-                            SortOrder = 0,
-                            Status = 0,
-                            Synopsis = "Where it all begins.",
-                            Title = "Chapter One",
-                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        });
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.ChapterTag", b =>
@@ -142,6 +125,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkspaceId")
                         .HasColumnType("int");
 
                     b.HasKey("ChapterId", "TagId");
@@ -188,6 +174,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookId", "Name");
@@ -203,11 +192,67 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int>("TagId")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("CharacterId", "TagId");
 
                     b.HasIndex("TagId");
 
                     b.ToTable("CharacterTags");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.Invitation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("AcceptedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("WorkspaceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcceptedByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("WorkspaceId");
+
+                    b.ToTable("Invitations");
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.Location", b =>
@@ -238,6 +283,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookId", "Name");
@@ -251,6 +299,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkspaceId")
                         .HasColumnType("int");
 
                     b.HasKey("LocationId", "TagId");
@@ -283,7 +334,12 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("WorkspaceId");
 
                     b.HasIndex("EntityType", "EntityId");
 
@@ -321,24 +377,14 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookId", "SortOrder");
 
                     b.ToTable("Parts");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            BookId = 1,
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            SortOrder = 0,
-                            Status = 0,
-                            Synopsis = "The opening movement of the story.",
-                            Title = "Part One",
-                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        });
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.PlotThread", b =>
@@ -369,6 +415,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BookId");
@@ -382,6 +431,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("SceneId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkspaceId")
                         .HasColumnType("int");
 
                     b.HasKey("PlotThreadId", "SceneId");
@@ -434,25 +486,16 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int?>("WordCountTarget")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("WorkspaceId");
 
                     b.HasIndex("ChapterId", "SortOrder");
 
                     b.ToTable("Scenes");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            ChapterId = 1,
-                            Content = "# Opening Scene\n\nStart writing here...",
-                            CreatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            SortOrder = 0,
-                            Status = 0,
-                            Synopsis = "The very first index card.",
-                            Title = "Opening Scene",
-                            UpdatedAt = new DateTime(2024, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
-                        });
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.SceneCharacter", b =>
@@ -461,6 +504,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("CharacterId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkspaceId")
                         .HasColumnType("int");
 
                     b.HasKey("SceneId", "CharacterId");
@@ -478,6 +524,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int>("LocationId")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("SceneId", "LocationId");
 
                     b.HasIndex("LocationId");
@@ -491,6 +540,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("TagId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkspaceId")
                         .HasColumnType("int");
 
                     b.HasKey("SceneId", "TagId");
@@ -529,9 +581,14 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int>("WordCount")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SceneId");
+
+                    b.HasIndex("WorkspaceId");
 
                     b.ToTable("Snapshots");
                 });
@@ -560,6 +617,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -609,6 +669,9 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("LinkedCharacterId");
@@ -620,6 +683,163 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.HasIndex("BookId", "SortOrder");
 
                     b.ToTable("TimelineEvents");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.User", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<bool>("IsAdmin")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastLoginAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("[Email] IS NOT NULL");
+
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.UserLogin", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("EmailVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("LinkedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("ProviderEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("nvarchar(320)");
+
+                    b.Property<string>("ProviderKey")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Provider", "ProviderKey")
+                        .IsUnique();
+
+                    b.ToTable("UserLogins");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.Workspace", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("Workspaces");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.WorkspaceMember", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("WorkspaceId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("WorkspaceMembers");
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.WritingSession", b =>
@@ -648,9 +868,14 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Property<int>("WordsWritten")
                         .HasColumnType("int");
 
+                    b.Property<int>("WorkspaceId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Date");
+
+                    b.HasIndex("WorkspaceId");
 
                     b.HasIndex("SceneId", "Date");
 
@@ -722,6 +947,31 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Navigation("Character");
 
                     b.Navigation("Tag");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.Invitation", b =>
+                {
+                    b.HasOne("Chronicle.Web.Models.User", "AcceptedByUser")
+                        .WithMany()
+                        .HasForeignKey("AcceptedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Chronicle.Web.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Chronicle.Web.Models.Workspace", "Workspace")
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("AcceptedByUser");
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Workspace");
                 });
 
             modelBuilder.Entity("Chronicle.Web.Models.Location", b =>
@@ -917,6 +1167,47 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Navigation("LinkedScene");
                 });
 
+            modelBuilder.Entity("Chronicle.Web.Models.UserLogin", b =>
+                {
+                    b.HasOne("Chronicle.Web.Models.User", "User")
+                        .WithMany("UserLogins")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.Workspace", b =>
+                {
+                    b.HasOne("Chronicle.Web.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.WorkspaceMember", b =>
+                {
+                    b.HasOne("Chronicle.Web.Models.User", "User")
+                        .WithMany("WorkspaceMembers")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Chronicle.Web.Models.Workspace", "Workspace")
+                        .WithMany("Members")
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Workspace");
+                });
+
             modelBuilder.Entity("Chronicle.Web.Models.WritingSession", b =>
                 {
                     b.HasOne("Chronicle.Web.Models.Scene", "Scene")
@@ -1000,6 +1291,18 @@ namespace Chronicle.Migrations.SqlServer.Migrations
                     b.Navigation("LocationTags");
 
                     b.Navigation("SceneTags");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.User", b =>
+                {
+                    b.Navigation("UserLogins");
+
+                    b.Navigation("WorkspaceMembers");
+                });
+
+            modelBuilder.Entity("Chronicle.Web.Models.Workspace", b =>
+                {
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

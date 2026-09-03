@@ -1,8 +1,10 @@
 namespace Chronicle.Web.Models;
 
 /// <summary>A point-in-time saved copy of a Scene's content (revision history).</summary>
-public class Snapshot : BaseEntity
+public class Snapshot : BaseEntity, IWorkspaceScoped
 {
+    public int WorkspaceId { get; set; }
+
     public int SceneId { get; set; }
     public Scene Scene { get; set; } = null!;
 
